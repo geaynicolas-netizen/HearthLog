@@ -87,3 +87,12 @@ begin
   begin alter publication supabase_realtime add table docs; exception when others then null; end;
   begin alter publication supabase_realtime add table members; exception when others then null; end;
 end $$;
+
+-- newer Supabase projects do not give signed-in users table permissions by default;
+-- the access rules above still decide what each person may see and change
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on all functions in schema public to authenticated;
+alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
+alter default privileges in schema public grant usage, select on sequences to authenticated;
