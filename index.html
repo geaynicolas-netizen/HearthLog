@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>if(!(window.claude && window.claude.use)) document.write('<script src="supabase-adapter.js"><\/script>');</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hearthlog</title>
@@ -100,7 +101,7 @@ main{flex:1;width:100%;max-width:1200px;margin:0 auto;padding:28px 16px 48px}
   margin:0 0 6px;
 }
 .panel-sub{color:var(--muted);font-style:italic;margin:0 0 22px}
-.prof-lock{display:inline-flex;line-height:0;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))}.nb.danger{color:#a2412a;border-color:rgba(162,65,42,.35);background:#fbe9e2}.nb.danger:hover{background:#f6d6ca}
+.prof-lock{display:inline-flex;line-height:0;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))}body:not(.admin-ok) .admin-only-row{display:none}.nb.danger{color:#a2412a;border-color:rgba(162,65,42,.35);background:#fbe9e2}.nb.danger:hover{background:#f6d6ca}
 .placeholder{color:var(--muted);font-style:italic;padding:60px 0;text-align:center}
 
 /* segmented control (shared) */
@@ -1300,6 +1301,15 @@ dialog .txt{min-width:0;width:100%}
               <div><div class="row-label">Restore from Google Drive</div><div class="row-hint">Replaces what is in this browser with a backup</div></div>
               <div class="row-end"><button class="nb" type="button" id="bkFind">Find backups</button></div>
             </div>
+            <div class="row">
+              <div><div class="row-label">Export everything to a file</div><div class="row-hint">The shared database and your own data, in one file. Use it to move Hearthlog to Supabase.</div></div>
+              <div class="row-end"><button class="nb" type="button" id="xpSave">Export</button></div>
+            </div>
+            <div class="row admin-only-row">
+              <div><div class="row-label">Import an export file</div><div class="row-hint">Replaces the shared database and your own data with the file's contents. Admins only.</div></div>
+              <div class="row-end"><input type="file" id="xpFile" accept="application/json,.json" hidden><button class="nb" type="button" id="xpPick">Choose file</button><button class="nb danger" type="button" id="xpGo" hidden>Yes, replace everything</button></div>
+            </div>
+            <p class="muted small" id="xpMsg" aria-live="polite"></p>
             <p class="muted small" id="bkMsg" aria-live="polite"></p>
             <ul class="kitems" id="bkList"></ul>
           </section>
@@ -6478,6 +6488,64 @@ dialog .txt{min-width:0;width:100%}
   gcNotes();
   if(GC.on) gcLoadSide();
 
+  // ---- Settings > Backup: export everything to one file, and import it (used to move to Supabase) ----
+  (function(){
+    const say = t => { const m = document.getElementById('xpMsg'); if(m) m.textContent = t; };
+    const STRUCT = ['objtypes', 'classes', 'properties', 'valuelists', 'workflows', 'nacls', 'dbicons'];
+    const exportBtn = document.getElementById('xpSave'), pick = document.getElementById('xpPick'), file = document.getElementById('xpFile'), go = document.getElementById('xpGo');
+    if(!exportBtn) return;
+    const read = async path => { const sn = await SH.db.doc(path).get(); if(!sn) return null; const ex = typeof sn.exists === 'function' ? sn.exists() : sn.exists !== false; return ex ? (typeof sn.data === 'function' ? sn.data() : sn.data) : null; };
+    exportBtn.addEventListener('click', async () => {
+      if(!SH.db){ say('The shared database is not connected, so there is nothing to export.'); return; }
+      say('Collecting everything…');
+      try{
+        const docs = {};
+        for(const k of STRUCT){ const d = await read('structure/' + k); if(d) docs['structure/' + k] = d; }
+        for(const n of OB_NAMES){ const d = await read('objects/' + n); if(d) docs['objects/' + n] = d; }
+        if(SH.myId){
+          const c = await read('calendars/' + SH.myId); if(c) docs['calendars/' + SH.myId] = c;
+          for(const k of PERSONAL_KEYS){ const d = await read('data/users/' + SH.myId + '/' + docName(k)); if(d) docs['data/users/' + SH.myId + '/' + docName(k)] = d; }
+        }
+        const out = {app: 'hearthlog-export', version: 1, t: new Date().toISOString(), from: SH.myId || '', docs};
+        const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+        if(!dl){ say('Saving files is not available here.'); return; }
+        await dl.save({filename: 'hearthlog-export-' + new Date().toISOString().slice(0, 10) + '.json', data: new Blob([JSON.stringify(out)], {type: 'application/json'})});
+        say('Exported ' + Object.keys(docs).length + ' documents.');
+      }catch(e){ say('The export did not finish: ' + ((e && e.message) || 'unknown error') + '.'); }
+    });
+    let pending = null;
+    pick.addEventListener('click', () => { if(SH.role !== 'admin'){ say('Only an admin can import.'); return; } file.value = ''; file.click(); });
+    file.addEventListener('change', async () => {
+      const f = file.files && file.files[0]; if(!f) return;
+      try{
+        const o = JSON.parse(await f.text());
+        if(!o || o.app !== 'hearthlog-export' || !o.docs){ say('That is not a Hearthlog export file.'); return; }
+        pending = o; go.hidden = false;
+        say('The file holds ' + Object.keys(o.docs).length + ' documents from ' + String(o.t || '').slice(0, 10) + '. Importing replaces what is here now. Click "Yes, replace everything" to go on.');
+      }catch(e){ say('Could not read that file.'); }
+    });
+    go.addEventListener('click', async () => {
+      if(!pending || SH.role !== 'admin' || !SH.db) return;
+      go.hidden = true; say('Importing…');
+      // the export's account id becomes this account's id, so your Person object and your own data stay yours
+      const from = pending.from || '', to = SH.myId || '';
+      const swap = v => from && to && from !== to ? JSON.parse(JSON.stringify(v).split(from).join(to)) : v;
+      let n = 0, failed = 0;
+      for(const [p0, d] of Object.entries(pending.docs)){
+        if(p0.startsWith('roles/')) continue;
+        const path = from && to ? p0.split(from).join(to) : p0;
+        try{
+          const val = swap(d); await SH.db.doc(path).set(val); n++;
+          const m = /^data\/users\/[^/]+\/(.+)$/.exec(path);
+          if(m && val && typeof val.v === 'string'){ try{ localStorage.setItem('hearthbook-' + m[1], val.v); }catch(e){} }
+          if(path.startsWith('calendars/') && val && typeof val.v === 'string'){ try{ localStorage.setItem(CAL_KEY, val.v); }catch(e){} }
+        }catch(e){ failed++; }
+      }
+      pending = null;
+      say('Imported ' + n + ' documents' + (failed ? ', ' + failed + ' could not be written' : '') + '. Reloading…');
+      setTimeout(() => location.reload(), 1200);
+    });
+  })();
   // ---- Settings > Backup: save and restore all Hearthbook data through Google Drive ----
   (function(){
     const saveBtn = document.getElementById('bkSave'), findBtn = document.getElementById('bkFind');
@@ -6586,7 +6654,12 @@ dialog .txt{min-width:0;width:100%}
       if(hint){ const h = document.createElement('div'); h.className = 'row-hint'; h.textContent = hint; l.appendChild(h); }
       const e = document.createElement('div'); e.className = 'row-end'; e.appendChild(valueNode); d.append(l, e); box.appendChild(d);
     };
-    const nm = document.createElement('span'); nm.textContent = SH.name || 'You'; row('Signed in as', nm, 'Through your claude.ai account. There is no separate password.');
+    const nm = document.createElement('span'); nm.textContent = SH.name || 'You';
+    if(window.HEARTHLOG_HOST === 'supabase'){
+      const out = document.createElement('button'); out.type = 'button'; out.className = 'nb'; out.textContent = 'Sign out'; out.style.marginLeft = '10px';
+      out.addEventListener('click', async () => { try{ const u = await window.claude.use('user'); await u.signOut(); }catch(e){} location.reload(); });
+      const w = document.createElement('span'); w.append(nm, out); row('Signed in as', w, 'With your Hearthlog email and password.');
+    }else row('Signed in as', nm, 'Through your claude.ai account. There is no separate password.');
     const chip = document.createElement('span'); chip.className = 'role-chip'; chip.textContent = r[0]; row('Your role', chip, r[1]);
     const mine = SH.myId && K.items.find(i => i.userId === SH.myId);
     if(mine){ const pn = document.createElement('span'); pn.textContent = mine.name; row('Your Person object', pn, 'An object of class Person, linked to your account.'); }

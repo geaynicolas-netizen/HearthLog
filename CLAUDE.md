@@ -35,6 +35,14 @@ It started as a single-file claude.ai artifact (`index.html`, about 7,000 lines,
 - Touch first: tap targets of at least about 40 px, because of the tablet. Anything shown on hover must also work on tap.
 - "Calendar" means Google Calendar.
 
+## How the Supabase version runs (phase 1)
+
+- `index.html` is the same file as the claude.ai artifact. Its first script loads `supabase-adapter.js` only when it is not running inside claude.ai.
+- `supabase-adapter.js` provides the claude.ai calls the app expects (`claude.use('db')`, `use('user')`, `use('downloads')`) on top of Supabase: email and password sign-in, roles in `members`, and the app's documents in the `docs` table (one row per path, live updates). New people wait as "pending" until an admin gives them a role.
+- Not available outside claude.ai yet: Google Calendar, Google Drive and the Claude features (`use('mcp')`, `use('sample')` return nothing).
+- Data was moved with Settings, Backup: Export (in the artifact) and Import (in the Supabase version, admins only). The import swaps the old account id for the new one.
+- Phase 2: move from `docs` to the relational tables in `schema.sql`.
+
 ## Data model (Supabase)
 
 See `supabase/schema.sql`. In short:
