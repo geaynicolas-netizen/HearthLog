@@ -5046,7 +5046,9 @@ dialog .txt{min-width:0;width:100%}
     // each kid has their own school content: subjects, grid, routine and points
     const root = p.school = p.school || {};
     if(!Array.isArray(root.kids)){
-      root.kids = [{id: 'erik', name: 'Erik', data: {}}, {id: 'kilian', name: 'Kilian', data: {}}];
+      // a new School page starts with the family members whose role says they are a child, or one blank tab
+      let kids = []; try{ kids = MEM.filter(m => /kid|child|son|daughter|lapsi|poika|tytär/i.test(m.role || '')).map(m => ({id: m.id, name: memTitle(m), data: {}})); }catch(e){}
+      root.kids = kids.length ? kids : [{id: guid(), name: 'Child', data: {}}];
       if(root.subjects || root.grid || root.steps){ root.kids[0].data = {subjects: root.subjects, steps: root.steps, grid: root.grid, ticks: root.ticks, reward: root.reward}; delete root.subjects; delete root.steps; delete root.grid; delete root.ticks; delete root.reward; }
     }
     let kidIdx = 0, sc = root.kids[0].data;
@@ -6402,7 +6404,7 @@ dialog .txt{min-width:0;width:100%}
         (kind === 'events' ? GC.up : GC.bd).forEach(r => rows.push(r));
       }
       // one row per birthday: the same first name on the same day is a duplicate (contacts, Google Calendar and added ones alike)
-      // the same day plus a matching first name is a duplicate, also when written "Erik's birthday", "Erikin syntymäpäivä" or "Birthday: Erik Geay"
+      // the same day plus a matching first name is a duplicate, also when written "Anna's birthday", "Annan syntymäpäivä" or "Birthday: Anna Smith"
       if(kind === 'birthdays'){
         const same = bdSameName;
         const kept = [];
