@@ -79,6 +79,16 @@
     });
   }
 
+  // a setup problem is shown as it is, instead of a waiting screen that never opens
+  async function problem(sb, what, err){
+    await bodyReady();
+    const detail = err ? [err.message, err.code, err.details, err.hint].filter(Boolean).join(' | ') : '';
+    veil(`<h1 id="sb-h">Something is not set up yet</h1><p>${esc(what)}.</p>${detail ? `<p style="font-family:ui-monospace,monospace;font-size:.85em;background:#f6f1ec;border-radius:10px;padding:8px 10px">${esc(detail)}</p>` : ''}
+      <p>Send this message to whoever set up Hearthlog.</p><div class="row"><button type="button" id="sb-retry" class="pri">Try again</button><button type="button" id="sb-out">Sign out</button></div>`);
+    document.getElementById('sb-retry').addEventListener('click', () => location.reload());
+    document.getElementById('sb-out').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
+    return new Promise(() => {});
+  }
   // ---------- start: client, session, member row ----------
   let ready = null;
   function start(){
@@ -88,12 +98,15 @@
       let {data: {session}} = await sb.auth.getSession();
       if(!session) session = await signIn(sb);
       const user = session.user;
-      let {data: me} = await sb.from('members').select('*').eq('user_id', user.id).maybeSingle();
+      let {data: me, error: e1} = await sb.from('members').select('*').eq('user_id', user.id).maybeSingle();
+      if(e1) await problem(sb, 'Could not read the members table', e1);
       if(!me){
-        await sb.from('members').insert({user_id: user.id, name: (user.user_metadata && user.user_metadata.name) || (user.email || '').split('@')[0]});
+        const {error: e2} = await sb.from('members').insert({user_id: user.id, name: (user.user_metadata && user.user_metadata.name) || (user.email || '').split('@')[0]});
+        if(e2) await problem(sb, 'Could not add you to the household', e2);
         ({data: me} = await sb.from('members').select('*').eq('user_id', user.id).maybeSingle());
+        if(!me) await problem(sb, 'Your account was not added to the members table', null);
       }
-      if(!me || me.role === 'pending') me = await waitApproval(sb, user);
+      if(me.role === 'pending') me = await waitApproval(sb, user);
       unveil();
       sb.auth.onAuthStateChange(ev => { if(ev === 'SIGNED_OUT') location.reload(); });
       return {sb, user, me};
