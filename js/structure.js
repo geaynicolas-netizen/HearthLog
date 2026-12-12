@@ -109,7 +109,7 @@
   const PT = {ot: 'd4a1c7e2-3b5f-4e8a-9c61-7f2e0b4d8a13', vl: 'f6c3e9a4-5d7b-4a0c-9e83-9b4a2d6f0c35', prop: '07d4fab5-6e8c-4b1d-8f94-0c5b3e7a1d46',
     vals: {Daily: '1a2b3c4d-0001-4a00-8000-00000000d001', Weekly: '1a2b3c4d-0002-4a00-8000-00000000d002', Monthly: '1a2b3c4d-0003-4a00-8000-00000000d003', Yearly: '1a2b3c4d-0004-4a00-8000-00000000d004'}};
   const SHOP_ITEMS = 'c8f4e3b2-6d5a-4f9b-8e72-3a1b8d4f0c29', OLD_SHOP = 'b7e3d2a1-5c4f-4e8a-9d61-2f0a7c3e9b18';
-  const NOTE_P = {text: '2b9e4f10-7c3d-4a8e-b5f1-0d6c9e3a7b52', owner: '5c3d8e21-9a4f-4b70-8e16-3f2a7d9c1b64', due: 'c3d1b6a0-5f2e-4b7a-9d84-0e6a1f2b7c55'};
+  const NOTE_P = {text: '2b9e4f10-7c3d-4a8e-b5f1-0d6c9e3a7b52', due: 'c3d1b6a0-5f2e-4b7a-9d84-0e6a1f2b7c55'};
   const noteDueId = () => { const f = META.find(x => x.id === NOTE_P.due) || META.find(x => (x.name || '').trim().toLowerCase() === 'due date'); return f ? f.id : NOTE_P.due; };
   // built-in: the Document object type and the Document class always exist and cannot be removed
   const BUILTIN_OT = () => [GID.ot.document];
@@ -142,7 +142,7 @@
       if(!META.some(f => f.id === SHOP_ITEMS)){ META.push({id: SHOP_ITEMS, name: 'Items', type: 'checklist', clsShow: [GID.cls.shop]}); pch = true; }
       if(!CLASSES.some(k => k.id === GID.cls.note)){ const k = {id: GID.cls.note, name: 'Note', ot: GID.ot.document}; try{ if(WFLOWS[0]) k.wf = WFLOWS[0].id; }catch(e){} CLASSES.push(k); cch = fresh = true; }
       const mk = (id, name, type, extra) => { if(!META.some(f => f.id === id)){ META.push({id, name, type, clsShow: [GID.cls.note], ...(extra || {})}); pch = true; } };
-      mk(NOTE_P.text, 'Note text', 'text'); mk(NOTE_P.owner, 'Owner', 'object', {objCls: GID.cls.person});
+      mk(NOTE_P.text, 'Note text', 'text');
       const due = META.find(f => f.id === noteDueId());
       if(!due){ META.push({id: NOTE_P.due, name: 'Due date', type: 'date', clsShow: [GID.cls.note]}); pch = true; }
       else if(fresh && !(due.clsShow || []).includes(GID.cls.note)){ due.clsShow = (due.clsShow || []).filter(x => x !== '-').concat([GID.cls.note]); pch = true; }

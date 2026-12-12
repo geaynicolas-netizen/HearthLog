@@ -34,13 +34,6 @@
     const people = [].concat(...P.map(p => p.contacts || []), K.items.filter(i => i.cls === GID.cls.person));
     return people.map(c => { const v = String((c.meta || {})[GID.prop.birthday] || c.birthday || ''), on = (c.meta || {})[GID.prop.showTl]; return /^\d{4}-\d{2}-\d{2}$/.test(v) && on !== false && on !== 'no' ? {id: c.id, name: c.name || '', date: v, c: true} : null; }).filter(Boolean);
   }
-  // the sample events, birthdays and sports events the app started with are dropped
-  (() => {
-    const SAMPLES = ['Family dinner|2026-12-11', 'Dentist|2026-12-14', 'Parent evening|2026-12-17', 'Sister|2000-12-14', 'Dad|2000-12-21', 'Best friend|2000-01-02', 'Kids football match|2026-12-12', 'Swim meet|2026-12-19'];
-    let ch = false;
-    ['events', 'birthdays', 'sports'].forEach(k => { const n = (EV[k] || []).length; EV[k] = (EV[k] || []).filter(b => !SAMPLES.includes(b.name + '|' + b.date)); if(EV[k].length !== n) ch = true; });
-    if(ch) saveEv();
-  })();
   function renderSide(){
     const today = startOfDay(new Date());
     const fill = (kind, listId) => {
@@ -49,7 +42,6 @@
         : EV[kind].map(it => ({it, d: parseISO(it.date)})).filter(r => r.d >= today);
       const synced = EV_VIEW ? false : kind === 'events' ? GC.sideOk : kind === 'birthdays' ? GC.bdOk : false;
       if(synced){
-        rows = rows.filter(r => !GC_SEEDS.has(`${r.it.name}|${r.it.date}`));
         (kind === 'events' ? GC.up.filter(r => gcShown(r.it)) : GC.bd).forEach(r => rows.push(r));
       }
       // one row per birthday: the same first name on the same day is a duplicate (contacts, Google Calendar and added ones alike)

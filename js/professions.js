@@ -36,131 +36,8 @@
     return changed;
   }
 
-  // Cute illustrated icon for each profession, chosen by name
-  function iconSVG(name){
-    const n = name.toLowerCase();
-    if(n.includes('cook')) return `<svg viewBox="0 0 64 64" aria-hidden="true">
-      <path d="M22 14c-3-3 3-5 0-9M32 13c-3-3 3-5 0-9M42 14c-3-3 3-5 0-9" class="ico-line" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".85"/>
-      <rect x="14" y="24" width="36" height="26" rx="12" fill="#fff"/>
-      <rect x="8" y="30" width="7" height="5" rx="2.5" fill="#fff"/>
-      <rect x="49" y="30" width="7" height="5" rx="2.5" fill="#fff"/>
-      <circle cx="27" cy="36" r="2.2" class="ico-ink"/>
-      <circle cx="37" cy="36" r="2.2" class="ico-ink"/>
-      <path d="M28 42 Q32 45.5 36 42" class="ico-line" stroke-width="2" fill="none" stroke-linecap="round"/>
-      <circle cx="22" cy="40" r="2" fill="#ffd6c2"/>
-      <circle cx="42" cy="40" r="2" fill="#ffd6c2"/>
-    </svg>`;
-    if(n.includes('fish')) return `<svg viewBox="0 0 64 64" aria-hidden="true">
-      <path d="M12 60 Q30 34 52 10" class="ico-main" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-      <path d="M12 60 L16 56" class="ico-main" stroke-width="5" stroke-linecap="round"/>
-      <circle cx="22" cy="46" r="4" class="ico-main" stroke-width="2.2" fill="none"/>
-      <path d="M52 10 Q58 30 47 42" stroke="#5b6b63" stroke-width="1.3" fill="none" stroke-linecap="round"/>
-      <circle cx="47" cy="47" r="5" fill="#e8674a"/>
-      <path d="M42 47 H52" stroke="#fff" stroke-width="1.6"/>
-      <ellipse cx="46" cy="57" rx="10" ry="2.6" class="ico-main" stroke-width="1.6" fill="none"/>
-    </svg>`;
-    if(n.includes('work')) return `<svg viewBox="0 0 64 64" aria-hidden="true">
-      <path d="M24 22 V17 Q24 13 28 13 H36 Q40 13 40 17 V22" class="ico-line" stroke-width="4" fill="none" stroke-linejoin="round"/>
-      <rect x="12" y="21" width="40" height="30" rx="8" fill="#fff"/>
-      <path d="M12 34 H52" class="ico-line" stroke-width="2" opacity=".45"/>
-      <rect x="28" y="31" width="8" height="7" rx="2" class="ico-ink"/>
-    </svg>`;
-    return `<svg viewBox="0 0 64 64" aria-hidden="true">
-      <path d="M32 10 L36 26 L52 30 L36 34 L32 50 L28 34 L12 30 L28 26Z" fill="#fff"/>
-      <circle cx="50" cy="12" r="3" fill="#fff" opacity=".8"/>
-      <circle cx="14" cy="48" r="2.2" fill="#fff" opacity=".7"/>
-    </svg>`;
-  }
 
-  // Flat, grey, outlined content icons (redrawn). Declared after the earlier iconSVG, so this version is used.
-  function iconSVG(name){
-    const n = name.toLowerCase();
-    const ink = '#2b2b2b', paper = '#f1f1f1', soft = '#8c8c8c';
-    if(n.includes('cook')) return `<svg viewBox="0 0 64 64" aria-hidden="true">
-      <path d="M22 14c-2-3 2-5 0-8M32 13c-2-3 2-5 0-8M42 14c-2-3 2-5 0-8" fill="none" stroke="${ink}" stroke-width="2" stroke-linecap="round"/>
-      <rect x="13" y="24" width="38" height="28" rx="10" fill="${paper}" stroke="${ink}" stroke-width="2.5"/>
-      <rect x="7" y="31" width="6" height="5" rx="2" fill="${paper}" stroke="${ink}" stroke-width="2"/>
-      <rect x="51" y="31" width="6" height="5" rx="2" fill="${paper}" stroke="${ink}" stroke-width="2"/>
-      <path d="M13 36 H51" stroke="${ink}" stroke-width="1.5" opacity=".35"/>
-      <circle cx="26" cy="43" r="2" fill="${ink}"/>
-      <circle cx="38" cy="43" r="2" fill="${ink}"/>
-      <path d="M29 47 Q32 49 35 47" fill="none" stroke="${ink}" stroke-width="1.8" stroke-linecap="round"/>
-      <circle cx="54" cy="12" r="2.5" fill="none" stroke="${soft}" stroke-width="1.6"/>
-      <path d="M9 12 V18 M6 15 H12" stroke="${soft}" stroke-width="1.6" stroke-linecap="round"/>
-    </svg>`;
-    if(n.includes('fish')) return `<svg viewBox="0 0 64 64" aria-hidden="true">
-      <path d="M10 58 Q28 34 52 10" fill="none" stroke="${ink}" stroke-width="2.5" stroke-linecap="round"/>
-      <path d="M10 58 L15 52" stroke="${ink}" stroke-width="4.5" stroke-linecap="round"/>
-      <path d="M52 10 Q58 30 46 41" fill="none" stroke="${soft}" stroke-width="1.4" stroke-linecap="round"/>
-      <circle cx="46" cy="46" r="5" fill="${paper}" stroke="${ink}" stroke-width="2.2"/>
-      <path d="M41 46 H51" stroke="${ink}" stroke-width="1.8"/>
-      <ellipse cx="46" cy="57" rx="10" ry="2.6" fill="none" stroke="${ink}" stroke-width="1.6"/>
-      <circle cx="20" cy="20" r="2.2" fill="none" stroke="${soft}" stroke-width="1.5"/>
-      <path d="M26 12 V18 M23 15 H29" stroke="${soft}" stroke-width="1.5" stroke-linecap="round"/>
-    </svg>`;
-    if(n.includes('work')) return `<svg viewBox="0 0 64 64" aria-hidden="true">
-      <path d="M24 22 V17 Q24 13 28 13 H36 Q40 13 40 17 V22" fill="none" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>
-      <rect x="12" y="21" width="40" height="30" rx="8" fill="${paper}" stroke="${ink}" stroke-width="2.5"/>
-      <path d="M12 34 H52" stroke="${ink}" stroke-width="1.5" opacity=".35"/>
-      <rect x="28" y="31" width="8" height="7" rx="2" fill="${ink}"/>
-      <circle cx="54" cy="12" r="2.5" fill="none" stroke="${soft}" stroke-width="1.6"/>
-      <path d="M8 14 V20 M5 17 H11" stroke="${soft}" stroke-width="1.6" stroke-linecap="round"/>
-    </svg>`;
-    return `<svg viewBox="0 0 64 64" aria-hidden="true">
-      <path d="M32 10 L36 26 L52 30 L36 34 L32 50 L28 34 L12 30 L28 26Z" fill="${paper}" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"/>
-      <circle cx="50" cy="12" r="2.5" fill="none" stroke="${soft}" stroke-width="1.6"/>
-      <circle cx="14" cy="48" r="2.2" fill="none" stroke="${soft}" stroke-width="1.6"/>
-    </svg>`;
-  }
 
-  function iconSVGv3old(name){
-    const n = name.toLowerCase();
-    const ink = '#262626', light = '#efefef', mid = '#bdbdbd', soft = '#8c8c8c', cloud = '#e4e4e4';
-    const ring = (x, y) => `<circle cx="${x}" cy="${y}" r="2.6" fill="none" stroke="${soft}" stroke-width="2"/>`;
-    const plus = (x, y) => `<path d="M${x} ${y - 4}V${y + 4}M${x - 4} ${y}H${x + 4}" stroke="${soft}" stroke-width="2" stroke-linecap="round"/>`;
-    if(n.includes('cook')) return `<svg viewBox="0 0 64 64" aria-hidden="true">
-      <path d="M17 17 Q16 9 24 9 Q27 2 36 4 Q43 1 47 8 Q54 9 53 16 Z" fill="${cloud}"/>
-      <rect x="13" y="27" width="38" height="25" rx="11" fill="${light}" stroke="${ink}" stroke-width="3"/>
-      <path d="M40 29 H42 Q48 29 48 35 V44 Q48 49 43 49 H40 Q44 40 40 29Z" fill="${mid}"/>
-      <rect x="6" y="33" width="8" height="5" rx="2.5" fill="${light}" stroke="${ink}" stroke-width="2.5"/>
-      <rect x="50" y="33" width="8" height="5" rx="2.5" fill="${light}" stroke="${ink}" stroke-width="2.5"/>
-      <path d="M21 35 V44" stroke="${ink}" stroke-width="2" stroke-dasharray="2 3" stroke-linecap="round"/>
-      <circle cx="27" cy="39" r="2" fill="${ink}"/>
-      <circle cx="37" cy="39" r="2" fill="${ink}"/>
-      <path d="M28 44 Q32 47 36 44" fill="none" stroke="${ink}" stroke-width="2" stroke-linecap="round"/>
-      ${ring(57, 14)}
-      ${plus(8, 52)}
-    </svg>`;
-    if(n.includes('fish')) return `<svg viewBox="0 0 64 64" aria-hidden="true">
-      <path d="M20 14 Q24 6 32 8 Q36 3 42 7 Q48 8 48 14 Z" fill="${cloud}"/>
-      <path d="M9 58 Q27 36 52 10" fill="none" stroke="${ink}" stroke-width="3.2" stroke-linecap="round"/>
-      <path d="M9 58 L15 52" stroke="${ink}" stroke-width="5" stroke-linecap="round"/>
-      <path d="M52 10 Q59 30 46 40.5" fill="none" stroke="${soft}" stroke-width="1.6" stroke-linecap="round"/>
-      <circle cx="46" cy="46" r="5.5" fill="${light}" stroke="${ink}" stroke-width="2.8"/>
-      <path d="M40.5 46 A5.5 5.5 0 0 1 51.5 46 Z" fill="${mid}"/>
-      <path d="M40.5 46 H51.5" stroke="${ink}" stroke-width="1.8"/>
-      <ellipse cx="46" cy="59" rx="11" ry="2.8" fill="none" stroke="${ink}" stroke-width="2"/>
-      ${ring(16, 20)}
-      ${plus(24, 12)}
-    </svg>`;
-    if(n.includes('work')) return `<svg viewBox="0 0 64 64" aria-hidden="true">
-      <path d="M24 22 V17 Q24 12 29 12 H35 Q40 12 40 17 V22" fill="none" stroke="${ink}" stroke-width="3.2" stroke-linejoin="round"/>
-      <rect x="11" y="21" width="42" height="31" rx="9" fill="${light}" stroke="${ink}" stroke-width="3"/>
-      <path d="M41 23 H44 Q50 23 50 29 V44 Q50 50 44 50 H41 Z" fill="${mid}"/>
-      <path d="M11 35 H53" stroke="${ink}" stroke-width="1.8" stroke-dasharray="3 3"/>
-      <rect x="27" y="31" width="10" height="8" rx="2.5" fill="${light}" stroke="${ink}" stroke-width="2.2"/>
-      <path d="M53 6 Q57 2 61 6 Q57 8 53 6 Z" fill="${cloud}"/>
-      ${ring(55, 14)}
-      ${plus(8, 14)}
-    </svg>`;
-    return `<svg viewBox="0 0 64 64" aria-hidden="true">
-      <path d="M32 9 L36 26 L52 30 L36 34 L32 51 L28 34 L12 30 L28 26 Z" fill="${light}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M32 9 L36 26 L52 30 L36 34 L32 51 Z" fill="${mid}"/>
-      <path d="M32 9 L36 26 L52 30 L36 34 L32 51 L28 34 L12 30 L28 26 Z" fill="none" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>
-      ${ring(52, 12)}
-      ${ring(12, 50)}
-    </svg>`;
-  }
 
   // Content icons, third pass: bold dark outline, light and mid-grey two-tone, soft cloud, ring and plus accents.
   function iconSVGraw(name){
@@ -212,7 +89,6 @@
     </svg>`;
   }
 
-  const tierOf = pct => pct >= 100 ? 'Mastered' : pct >= 75 ? 'Expert' : pct >= 50 ? 'Journeyman' : pct >= 25 ? 'Apprentice' : 'Novice';
   const pctOf = p => Math.min(100, Math.round(p.skill / Math.max(1, p.cap) * 100));
 
   // each card sits at its own slight angle, between -3 and 3 degrees (stable per profession)
@@ -220,7 +96,6 @@
   function profCard(p, i, sec = false, detail = false){
     const pct = pctOf(p);
     const color = PALETTE[i % PALETTE.length];
-    const pips = [25, 50, 75, 100].map(t => `<i class="${pct >= t ? 'on' : ''}" title="${t}%"></i>`).join('');
     return `<article class="prof ${sec ? 'prof-sec' : 'prof-main'}${detail ? '' : ' prof-click'}" style="--c:${color}${detail ? '' : ';--rot:' + tilt(p.id) + 'deg'}"${detail ? '' : ` data-prof-open="${p.id}"`}>
       <header class="prof-head">
         <div class="prof-icon" aria-hidden="true">${profSvg(p)}</div>

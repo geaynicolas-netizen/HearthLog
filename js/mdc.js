@@ -9,14 +9,6 @@
   META = META.filter(f => f.id !== 'short');
   // properties are no longer mapped to categories: a single class from the earlier picker becomes the class ticked
   META.forEach(f => { if(f.cls && !f.clsShow) f.clsShow = [f.cls]; delete f.cls; delete f.show; });
-  // family members are person items, marked with the property familymember = yes
-  try{
-    if(!localStorage.getItem('hearthbook-familycheck-v1')){
-      const fm = META.find(f => f.id === GID.prop.familymember);
-      if(fm){ fm.name = 'Family member'; fm.type = 'check'; fm.clsShow = [GID.cls.person]; } else META.push({id: GID.prop.familymember, name: 'Family member', type: 'check', clsShow: [GID.cls.person]});
-      localStorage.setItem('hearthbook-familycheck-v1', '1'); localStorage.setItem(META_KEY, JSON.stringify(META));
-    }
-  }catch(e){}
   META.forEach(f => { if(f.id === GID.prop.person && f.multi === undefined) f.multi = true; });
   // Related to: choose a Person object
   const REL_PROP = {id: GID.prop.relatedTo, name: 'Related to', type: 'object', objCls: GID.cls.person};
@@ -37,7 +29,7 @@
         if(ich) save();
     }catch(e){}
   }
-  const FAM_PROPS = [{id: GID.prop.famRole, name: 'Role in household', type: 'list', vl: FAM_ROLE.vl, multi: false, clsShow: [GID.cls.person]}, {id: GID.prop.famNotes, name: 'Notes', type: 'text', clsShow: [GID.cls.person]}];
+  const FAM_PROPS = [{id: GID.prop.familymember, name: 'Family member', type: 'check', clsShow: [GID.cls.person]}, {id: GID.prop.famRole, name: 'Role in household', type: 'list', vl: FAM_ROLE.vl, multi: false, clsShow: [GID.cls.person]}, {id: GID.prop.famNotes, name: 'Notes', type: 'text', clsShow: [GID.cls.person]}];
   FAM_PROPS.forEach(fp => { if(!META.some(f => f.id === fp.id)) META.push({...fp}); });
   // the sighted / caught counts of a fish are properties of the Fish class
   if(!META.some(f => f.id === GID.prop.timesSighted)) META.push({id: GID.prop.timesSighted, name: 'Times Sighted', type: 'number', clsShow: [GID.cls.fish]});
@@ -54,14 +46,6 @@
   const vlName = id => (vlById(id) || {}).name || '(no list chosen)';
   const vlValues = id => ((vlById(id) || {}).items || []);
   // the Document type of an item as readable text: a value-list property stores the value's id, so look its name up
-  function docTypeOf(i){
-    let raw = (i.meta || {})[GID.prop.doctype]; if(Array.isArray(raw)) raw = raw[0];
-    raw = String(raw == null ? '' : raw).trim(); if(!raw) return '';
-    const f = META.find(x => x.id === GID.prop.doctype);
-    const lists = f && f.type === 'list' && f.vl ? [vlById(f.vl)] : VLISTS;
-    for(const l of lists){ const v = ((l || {}).items || []).find(x => x.id === raw); if(v) return v.name; }
-    return /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(raw) ? '' : raw;
-  }
   let vlEditing = null, vlDraft = [];
   function paintValueLists(){
     const box = document.getElementById('vlList'); if(!box) return;
@@ -140,7 +124,6 @@
   K.items.forEach(i => { if(!i.meta){ i.meta = {}; if(i.person) i.meta[GID.prop.person] = i.person; } delete i.meta.short; delete i.shortTitle; });
 
   // a property can be limited to some categories (and their sub-categories); no categories ticked means every category
-  const showIds = f => (f.show || []).map(id => id === '@documents' ? (docCat() || {}).id : id).filter(id => id && K.cats.some(c => c.id === id));
   const applies = (f, it) => {
     return !!it.cls && (f.clsShow || []).includes(it.cls);
   };

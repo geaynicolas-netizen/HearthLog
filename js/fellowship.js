@@ -183,28 +183,6 @@
   var AVS = [];   // generated portraits: {id, memId, svg, t}
   // Skill rules point at classes by GUID
   P.forEach(p => { if(p.skillCls) p.skillCls = GID.cls[p.skillCls] || p.skillCls; if(p.clsFor) p.clsFor = GID.cls[p.clsFor] || p.clsFor; });
-  // Runs once: removes every object (knowledge items, fish species, contacts, recipes, family members) and gives GUIDs to
-  // any object type, class or property that still has an older short ID. Categories, professions and settings stay.
-  (function clearObjectsOnce(){
-    return; // retired: it ran once long ago; on a new device it must never clear anything again
-    const FLAG = 'hearthbook-objects-cleared-v1';
-    try{ if(localStorage.getItem(FLAG)) return; localStorage.setItem(FLAG, '1'); }catch(e){ return; }
-    const clsMap = {}, otMap = {};
-    OBJ_TYPES.forEach(o => { if(!isGuid(o.id)){ otMap[o.id] = guid(); o.id = otMap[o.id]; } });
-    CLASSES.forEach(k => { if(!isGuid(k.id)){ clsMap[k.id] = guid(); k.id = clsMap[k.id]; } if(otMap[k.ot]) k.ot = otMap[k.ot]; });
-    META.forEach(f => { if(!isGuid(f.id)) f.id = guid(); if(f.clsShow) f.clsShow = f.clsShow.map(c => clsMap[c] || c); });
-    K.items = []; MEM = []; KT.recipes = [];
-    P.forEach(p => {
-      p.fishSeeded = true;
-      if(p.fish) p.fish = [];
-      if(p.contacts) p.contacts = [];
-      p.clsXp = 0;
-      if(p.skillCls) p.skillCls = clsMap[p.skillCls] || p.skillCls;
-      if(p.clsFor) p.clsFor = clsMap[p.clsFor] || p.clsFor;
-    });
-    saveObjTypes(); saveClasses(); saveMeta(); save(); saveP(); saveMem(); ktSave();
-    try{ paintClasses(); paintMetaSettings(); render(); }catch(e){}
-  })();
   // a family member points at an existing Person object; the name and birthday come from that person
   const MEM_COLORS = ['#e07a2f', '#3d6e8f', '#33704f', '#b5552b', '#7a4a9a', '#b8892a', '#5d7f8a', '#c0567b', '#4f8f6f', '#a2573f'];
   try{ memFromItems(); }catch(e){}
@@ -219,7 +197,6 @@
   const ownerAvs = (ids, size) => ids.map(id => ownerAv(id, size)).filter(Boolean).join('');
   const ownerAv = (id, size) => { const m = id && MEM.find(x => x.id === id); return m ? `<span title="${esc(memTitle(m))}" style="display:inline-flex">${memAv(m, size || 24)}</span>` : ''; };
   const avatarHtml = (name, color, size) => `<span class="mem-av" style="width:${size}px;height:${size}px;background:${esc(color || '#5d7f8a')};font-size:${Math.round(size * 0.4)}px" aria-hidden="true">${esc(initialsOf(name))}</span>`;
-  const safeSvg = v => typeof v === 'string' && /^<svg[\s>]/.test(v) && v.length < 6000 && !/<script|<foreignObject|<image|<a[\s>]|\son\w+\s*=|javascript:|href\s*=/i.test(v);
   const memAv = (m, size) => avatarHtml(memTitle(m), m.color, size);
   const fmtBday = v => { if(!v) return ''; const d = new Date(v + 'T00:00'); return isNaN(d) ? '' : d.toLocaleDateString(undefined, {day: 'numeric', month: 'long', year: 'numeric'}); };
   function renderMembers(){

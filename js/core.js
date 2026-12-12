@@ -114,4 +114,3 @@
     });
   }
   const isGuid = s => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(String(s));
-  const guidTag = id => `<code class="guid" title="Internal ID" style="display:block;margin-top:2px;font:11px ui-monospace,Menlo,Consolas,monospace;color:#5a6b62;word-break:break-all">${esc(id)}</code>`;

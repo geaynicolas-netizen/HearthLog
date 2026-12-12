@@ -29,7 +29,6 @@
     if(b.matches('.edit-btn') && /^edit/.test(t)) return 'edit';
     return 'others';
   };
-  const tagButtons = () => document.querySelectorAll('.nb:not([data-bt-done])').forEach(b => { const t = btType(b); if(t) b.dataset.bt = t; });
   document.querySelectorAll('.nb').forEach(b => { const t = btType(b); if(t) b.dataset.bt = t; });
   let btQueued = false;
   new MutationObserver(() => { if(btQueued) return; btQueued = true; requestAnimationFrame(() => { btQueued = false; document.querySelectorAll('.nb').forEach(b => { const t = btType(b); if(t && b.dataset.bt !== t) b.dataset.bt = t; }); }); }).observe(document.body, {childList: true, subtree: true, characterData: true});
@@ -94,16 +93,6 @@
   const BGS_KEY = 'hearthbook-backgrounds-v1';
   let BGS = [];
   try{ BGS = JSON.parse(localStorage.getItem(BGS_KEY) || '[]'); }catch(e){}
-  // one-time: make the secondary background pictures more transparent (about 40% fainter); the sliders can still be moved
-  try{
-    if(!localStorage.getItem('hearthbook-bgfade-v1')){
-      BGS.forEach(b => { if(b.layer) b.opacity = Math.round((b.opacity ?? 60) * 0.6); });
-      localStorage.setItem(BGS_KEY, JSON.stringify(BGS)); localStorage.setItem('hearthbook-bgfade-v1', '1');
-    }
-  }catch(e){}
-  const PASTEL = {id: 'pastel', name: 'Pastel', url: null};
-  const allBgs = () => [PASTEL, ...BGS];
-  const primaries = () => [PASTEL, ...BGS.filter(b => !b.layer)];
   const layers = () => BGS.filter(b => b.layer);
   // Secondary backgrounds are drawn as layers above the primary background, each with its own opacity.
   function applyLayers(){

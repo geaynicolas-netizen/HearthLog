@@ -57,7 +57,7 @@ It started as a single-file claude.ai artifact (plain HTML/CSS/JS, no framework)
 
 ## Data model (Supabase)
 
-See `supabase/phase2.sql` (it replaces the structure and object tables of `schema.sql`, which were never used). In short:
+See `supabase/phase2.sql` (structure and objects). `schema.sql` holds only `members` and the role helpers; `cleanup.sql` removes leftovers of the first setup. In short:
 
 - Every row keeps the app's whole record in `data` (jsonb); main fields are generated columns (`name`, `num`, `title`, `class`, `category`, `created`, `created_by`) for reading in the Table Editor. Never write those columns; write `data`.
 - Structure: `object_types`, `classes`, `properties`, `value_lists`, `workflows`, `nacls`, `db_icons` (one row per entry, `sort` = position in the app's list). Knowledge categories: `categories`.

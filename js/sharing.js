@@ -222,7 +222,6 @@
     // Notes are objects of class Note (object type Document) in the shared database. Notes kept in the older personal list move over once.
     let NOTES = [];
     const NC = GID.cls.note, memOfPerson = pid => { try{ return (MEM.find(m => m.personId === pid) || {}).id || ''; }catch(e){ return ''; } };
-    const personOfMem = mid => { try{ return (MEM.find(m => m.id === mid) || {}).personId || ''; }catch(e){ return ''; } };
     // the note's owner is whoever created it; fields show only when their property is on the Note class and not hidden there
     const noteHas = pid => { const f = META.find(x => x.id === pid), k = CLASSES.find(x => x.id === NC); return !!(f && (f.clsShow || []).includes(NC) && !(k && (k.hide || []).includes(pid))); };
     const toNote = it => { const m = it.meta || {}; return {id: it.id, title: it.untitled ? '' : (it.name || ''), text: m[NOTE_P.text] || '', due: m[noteDueId()] || '', owner: memOfPerson(it.createdBy), t: it.t || 0}; };
@@ -249,12 +248,6 @@
         if(moved) save();
         localStorage.setItem(KEY, '[]');
       }catch(e){}
-    }
-    // a note moved before the family list loaded gets its Owner property filled in afterwards
-    function backfillOwner(){
-      try{ if(!MEM.length || SH.role === 'viewer') return; let ch = false;
-        K.items.forEach(i => { if(i.cls === NC && i.owner && !(i.meta || {})[NOTE_P.owner]){ const pid = personOfMem(i.owner); if(pid){ i.meta = i.meta || {}; i.meta[NOTE_P.owner] = pid; ch = true; } } });
-        if(ch) save(); }catch(e){}
     }
     window.__jnSync = () => { migrate(); if(!document.getElementById('jrNotes').hidden) paint(); };
     menu.insertAdjacentHTML('beforeend', '<button class="jr-item" type="button" id="jrNotesBtn" data-jr-notes="1" aria-pressed="false">Notes</button>');

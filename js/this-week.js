@@ -46,7 +46,6 @@
       [[4, 'Weekly'], [2, 'Monthly'], [3, 'Yearly']].forEach(([i, k]) => (jd.JR[i] || []).forEach(x => { if(x.date && inWeek(x.date)) items.push({d: x.date, t: '', label: x.text, owners: ownersOf(x), kind: k}); else if(i === 4 && x.date && x.date < a && !done.includes(x.id)) items.push({d: 'over', t: '', label: x.text, owners: ownersOf(x), kind: k, over: true}); }));
       daily = (jd.JR[1] || []).filter(x => !CWF || ownersOf(x).includes(CWF)).map(x => x.text);
     }
-    const toDo = items.filter(x => x.kind === 'To-Do' && x.d && x.d !== 'over' && !inWeek(x.d)).length; // later to-dos are left out
     if(CWF && !MEM.some(m => m.id === CWF)) CWF = '';
     CWTXT = '';
     const shown = items.filter(x => !(x.kind === 'To-Do' && x.d && x.d !== 'over' && !inWeek(x.d)) && (!CWF || (x.owners || []).includes(CWF)));

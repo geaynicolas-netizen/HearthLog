@@ -67,7 +67,6 @@
     }catch(e){}
     return '';
   }
-  const PROP_DEF_ICON = {text: 'db:text', number: 'db:number', date: 'db:cal', check: 'db:check', list: 'db:list', item: 'db:link', object: 'db:link'};
   const icoFor = (kind) => icoOf(kindIconKey(kind)) || icoOf(kind === 'ot' ? 'db:ot' : kind === 'cls' ? 'db:cls' : 'db:prop');
   function icoChoices(){
     let out = Object.keys(DB_ICONSET).map(k => [k, DB_ICONSET[k][0]]);
@@ -80,7 +79,6 @@
   try{ const d = JSON.parse(localStorage.getItem('hearthbook-dbicons-v1') || 'null'); if(Array.isArray(d)) DBICONS = d; }catch(e){}
   const saveDbIcons = () => { try{ localStorage.setItem('hearthbook-dbicons-v1', JSON.stringify(DBICONS)); }catch(e){} dbPush('dbicons', DBICONS); };
   const kindIconKey = kind => (DBICONS.find(x => x.id === kind) || {}).icon || '';
-  const propIconKey = () => kindIconKey('prop');
   let icoTarget = null;
   function openIcoPick(kind, id){
     let x = DBICONS.find(y => y.id === kind); if(!x){ x = {id: kind}; DBICONS.push(x); }
@@ -131,7 +129,6 @@
       .map(f => `<li class="dbt-li" role="treeitem"><div class="dbt-row dbt-prop dbt-sys" title="${f.note === 'System' ? 'System property: on every object, filled in by the app' : 'Built into the metadata card'}"><span class="dbt-tw"></span><span class="dbt-ico">${icoFor('prop')}</span><span class="dbt-lab">${esc(f.name)}<span class="muted small"> · ${esc(sysT[f.type] || f.type)}</span> <span class="db-lock">${f.note}</span></span></div></li>`).join('');
     return treeNode('cls:' + k.id, icoFor('cls', k), `${esc(k.name)}${nacl ? `<span class="muted small"> · ${esc(nacl.name)}</span>` : ''}`, `<button class="dbt-a" type="button" data-db-addprop="${esc(k.id)}">+ Property</button><button class="dbt-a" type="button" data-db-editcls="${esc(k.id)}">Edit</button>${n || isBuiltinCls(k.id) ? '' : `<button class="js-del" type="button" data-db-del="cls:${esc(k.id)}" aria-label="Delete class ${esc(k.name)}" title="Delete">&times;</button>`}`, sys + leaves, true, {cls: 'db-cls' + (dbPick ? ' droppable' : ''), attr: `data-db-cls="${esc(k.id)}"`}, `${n} ${n === 1 ? 'object' : 'objects'}`);
   }
-  function classCard(k){ return classNode(k); }
   function paintNacls(){
     const box = document.getElementById('dbNacls'); if(!box) return;
     const pr = naclPrincipals();
@@ -180,7 +177,6 @@
     const box = document.getElementById('dbClsList'); if(!box) return;
     const q = (document.getElementById('dbCQ').value || '').trim().toLowerCase();
     const otName = k => (OBJ_TYPES.find(o => o.id === k.ot) || {}).name || '';
-    const grpName = k => { const o = OBJ_TYPES.find(x => x.id === k.ot); return ((o && o.groups) || []).find(g => g.id === k.group)?.name || ''; };
     const modName = k => k.module ? ((modList().find(m => m.id === k.module) || {}).name || k.moduleName || '') : '';
     const wfName = k => { try{ return (WFLOWS.find(w => w.id === k.wf) || {}).name || ''; }catch(e){ return ''; } };
     const list = CLASSES.filter(k => !q || (k.name || '').toLowerCase().includes(q) || otName(k).toLowerCase().includes(q) || k.id.toLowerCase().includes(q))

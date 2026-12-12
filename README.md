@@ -4,7 +4,7 @@ A shared household database and dashboard (object types, classes and properties,
 
 ## Run it on Supabase
 
-1. In Supabase, SQL Editor: run `supabase/schema.sql`, then `supabase/docs.sql`, `supabase/calendar.sql` and `supabase/phase2.sql`, in this order.
+1. In Supabase, SQL Editor: run `supabase/schema.sql`, then `supabase/docs.sql`, `supabase/calendar.sql` and `supabase/phase2.sql`, in this order. (An older setup can also run `supabase/cleanup.sql` once, to remove two unused leftovers.)
 2. In Supabase, Authentication, URL Configuration: set **Site URL** to the address where Hearthlog is hosted (for example the GitHub Pages address) and add it under **Redirect URLs**.
 3. Open `index.html` from that address. The first person to create an account becomes admin. Everyone after that waits until an admin gives them a role in Settings, Access.
 4. To bring data over from the claude.ai version: there, Settings, Backup, **Export**. Here, Settings, Backup, **Import an export file**.

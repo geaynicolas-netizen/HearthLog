@@ -49,14 +49,6 @@
     const getN = (f, k) => { const v = (f.meta || {})[PROP[k]]; const n = v !== undefined && v !== '' && v !== null ? parseFloat(v) : (f[k] || 0); return isFinite(n) ? Math.max(0, n) : 0; };
     const setN = (f, k, n) => { f.meta = f.meta || {}; f.meta[PROP[k]] = String(Math.max(0, n)); delete f[k]; };
     const rarityBadge = f => { const i = fishInfoOf(f.name), r = i && FISH_RARITY[i.name]; if(!r) return '<span class="muted">–</span>'; const tone = {Common: '#33704f', Uncommon: '#b8892a', Rare: '#a2573f'}[r]; return `<span style="display:inline-block;box-sizing:border-box;width:88px;text-align:center;padding:1px 0;border-radius:999px;background:${tone};color:#fff;font-size:.78rem">${r}</span>`; };
-    const infoOf = f => FISH_INFO.find(i => i.name.toLowerCase() === f.name.toLowerCase());
-    const openCard = f => {
-      const i = infoOf(f), b = box.querySelector('#fsDlgBody');
-      b.innerHTML = i
-        ? `<h3 id="fsDlgTitle" class="pane-title" style="margin:0">${esc(i.name)}</h3><p class="muted">${i.fi ? esc(i.fi) + ' · ' : ''}<em>${esc(i.sci)}</em></p><p><strong>Habitat.</strong> ${esc(i.habitat)}</p><p>${esc(i.about)}</p>`
-        : `<h3 id="fsDlgTitle" class="pane-title" style="margin:0">${esc(f.name)}</h3><p class="muted">No general info yet.</p>`;
-      box.querySelector('#fsDlg').showModal();
-    };
     const paint = () => {
       const list = allFish().sort((a, b) => a.name.localeCompare(b.name));
       const tS = list.reduce((n, f) => n + getN(f, 'sighted'), 0), tC = list.reduce((n, f) => n + getN(f, 'caught'), 0);
@@ -71,11 +63,9 @@
           <label class="field"><span class="row-label">Class</span><input class="txt" id="fsCreateClass" type="text" value="${esc((classById(GID.cls.fish) || {name: 'Fish'}).name)}" readonly aria-readonly="true" title="Fish are always of class Fish"></label>
           <div id="fsCreateFields"></div>
           <p class="dlg-hint" id="fsCreateHint"></p>
-          <div class="dlg-foot"><button class="nb" type="button" id="fsCreateCancel">Cancel</button><button class="nb primary" type="submit">Create</button></div></form></dialog>
-        <dialog id="fsDlg" aria-labelledby="fsDlgTitle"><div class="fs-card" id="fsDlgBody"></div><div class="dlg-foot"><button class="nb primary" type="button" id="fsDlgClose">Close</button></div></dialog>`;
+          <div class="dlg-foot"><button class="nb" type="button" id="fsCreateCancel">Cancel</button><button class="nb primary" type="submit">Create</button></div></form></dialog>`;
     };
     box.onclick = e => {
-      if(e.target.closest('#fsDlgClose')){ box.querySelector('#fsDlg').close(); return; }
       if(e.target.closest('#fsCreateCancel')){ box.querySelector('#fsCreateDlg').close(); return; }
       if(e.target.closest('#fsAdd')){ box.querySelector('#fsCreateName').value = ''; box.querySelector('#fsCreateHint').textContent = ''; fillFields(box.querySelector('#fsCreateFields'), {id: '', cls: GID.cls.fish, meta: {}}); box.querySelector('#fsCreateDlg').showModal(); box.querySelector('#fsCreateName').focus(); return; }
       const card = e.target.closest('[data-fs-card]');

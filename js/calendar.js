@@ -23,7 +23,6 @@
     const chip = (id, label, color) => `<button type="button" class="gcal-cal" data-gc-filter="${esc(id)}" aria-pressed="${GC.filter === id}">${color ? `<span class="gcal-dot" style="background:${esc(color)}"></span>` : ''}${esc(label)}</button>`;
     box.innerHTML = chip('', 'Everyone', '') + GC.cals.map(c => chip(c.id, c.label || 'Calendar', gcColor(c.id))).join('');
   }
-  const GC_SEEDS = new Set(['Family dinner|2026-12-11', 'Dentist|2026-12-14', 'Parent evening|2026-12-17', 'Sister|2000-12-14', 'Dad|2000-12-21', 'Best friend|2000-01-02']);
   const pad2 = n => String(n).padStart(2, '0');
   const isoDay = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
   const dayFromISO = s => { const [y, m, d] = s.slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); };
