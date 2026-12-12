@@ -1617,7 +1617,7 @@ dialog .txt{min-width:0;width:100%}
     <label class="field"><span class="row-label">Person</span><select class="txt" id="mPerson" required></select><span class="dlg-hint" id="mPersonHint">Choose from the existing persons. Create a new person in Knowledge or on the Contacts page first.</span></label>
     <label class="field"><span class="row-label">Name</span><input class="txt" id="mName" type="text" maxlength="60" placeholder="Name of this person"><span class="dlg-hint">Changing the name renames the person everywhere.</span></label>
     <div class="field"><span class="row-label">Icon colour</span><span style="display:flex;align-items:center;gap:14px"><span id="mAv" aria-hidden="true"></span><input type="color" id="mColor" aria-label="Background colour of the icon" style="width:48px;height:36px;padding:2px;border-radius:10px;border:1px solid #9cb9c7;background:#fff;cursor:pointer"><span class="muted small">The icon shows the person's initials on this colour.</span></span></div>
-    <label class="field"><span class="row-label">Role</span><input class="txt" id="mRole" type="text" maxlength="40" placeholder="e.g. Parent, Child"></label>
+    <label class="field"><span class="row-label">Role</span><select class="txt" id="mRole"></select></label>
     <label class="field"><span class="row-label">Notes</span><input class="txt" id="mNotes" type="text" maxlength="120"></label>
     <div class="dlg-foot"><button class="nb" type="button" id="mDelete" data-cfm="They are no longer shown as a family member. Their Person object and everything linked to it stay." hidden>Remove from family</button><button class="nb" type="button" id="mCancel">Cancel</button><button class="nb primary" type="submit">Save</button></div>
   </form>
@@ -1687,7 +1687,7 @@ dialog .txt{min-width:0;width:100%}
   }
   function obSet(name, d){
     if(name === 'knowledge'){ K.cats = Array.isArray(d && d.cats) ? d.cats : []; K.items = Array.isArray(d && d.items) ? d.items : []; }
-    if(name === 'knowledge'){ K.numSeq = d && Number.isInteger(d.numSeq) ? d.numSeq : undefined; try{ modBaseline(); }catch(err){} try{ memFromItems(); }catch(err){} }
+    if(name === 'knowledge'){ K.numSeq = d && Number.isInteger(d.numSeq) ? d.numSeq : undefined; try{ modBaseline(); }catch(err){} try{ memFromItems(); }catch(err){} try{ famRoleFix(); }catch(err){} }
     else if(name === 'family') MEM = Array.isArray(d) ? d : [];
     else if(name === 'avatars') AVS = Array.isArray(d) ? d : [];
     else if(name === 'garage') GAR = Array.isArray(d) ? d : [];
@@ -2242,6 +2242,9 @@ dialog .txt{min-width:0;width:100%}
       if(!due){ META.push({id: NOTE_P.due, name: 'Due date', type: 'date', clsShow: [GID.cls.note]}); pch = true; }
       else if(fresh && !(due.clsShow || []).includes(GID.cls.note)){ due.clsShow = (due.clsShow || []).filter(x => x !== '-').concat([GID.cls.note]); pch = true; }
       if(numList(OBJ_TYPES)) saveObjTypes(); if(numList(CLASSES)) cch = true; if(numList(META)) pch = true;
+      if(!VLISTS.some(l => l.id === FAM_ROLE.vl)){ VLISTS.push({id: FAM_ROLE.vl, name: 'Household role', items: Object.entries(FAM_ROLE.vals).map(([name, id]) => ({id, name}))}); saveVL(); }
+      { const rf = META.find(f => f.id === GID.prop.famRole); if(rf && (rf.type !== 'list' || !rf.vl)){ rf.type = 'list'; rf.vl = FAM_ROLE.vl; rf.multi = false; pch = true; } }
+      famRoleFix();
       if(cch) saveClasses(); if(pch) saveMeta();
       if(cch || pch){ try{ paintDb(); paintClasses(); paintMetaSettings(); }catch(e){} }
       try{ window.__jrSync && window.__jrSync(); }catch(e){}
@@ -2561,7 +2564,20 @@ dialog .txt{min-width:0;width:100%}
   if(!META.some(f => f.id === GID.prop.relatedTo)) META.push({...REL_PROP});
   if(!META.some(f => f.id === GID.prop.birthday)) META.push({...BDAY_PROP});
   // family members are Person objects with Family member = yes; these are their household details
-  const FAM_PROPS = [{id: GID.prop.famRole, name: 'Role in household', type: 'text', clsShow: [GID.cls.person]}, {id: GID.prop.famNotes, name: 'Notes', type: 'text', clsShow: [GID.cls.person]}];
+  // Role in household: chosen from the value list "Household role" (Parent, Child, Guest; more can be added in Settings, Value lists)
+  const FAM_ROLE = {vl: 'd9a4f6e5-7e8b-4fa0-8b1c-4c5d6e7f8a94', vals: {Parent: 'e1b5a7f6-8f9c-4a1b-9c2d-5d6e7f8a9b05', Child: 'f2c6b8a7-9a0d-4b2c-8d3e-6e7f8a9b0c16', Guest: 'a3d7c9b8-0b1e-4c3d-9e4f-7f8a9b0c1d27'}};
+  const famRoleName = v => { const it = vlValues(FAM_ROLE.vl).find(x => x.id === v); return it ? it.name : (typeof v === 'string' && !/^[0-9a-f]{8}-/.test(v) ? v : ''); };
+  // roles typed before Role in household was a list ("Parent", "Mum", "Child" ...) become the matching choice; anything else is left as it is
+  function famRoleFix(){
+    try{
+        const guess = t => { const x = String(t).trim().toLowerCase(), its = vlValues(FAM_ROLE.vl), by = n => (its.find(v => v.name.toLowerCase() === n) || {}).id;
+          return its.find(v => v.name.toLowerCase() === x) ? by(x) : /parent|mum|mom|mother|dad|father|äiti|isä|vanhem/.test(x) ? by('parent') : /child|kid|son|daughter|lapsi|poika|tytär/.test(x) ? by('child') : /guest|vieras/.test(x) ? by('guest') : ''; };
+        let ich = false;
+        if(!SH.db || SH.role !== 'viewer') K.items.forEach(i => { const v = (i.meta || {})[GID.prop.famRole]; if(typeof v === 'string' && v && !/^[0-9a-f]{8}-/.test(v)){ const id = guess(v); if(id){ i.meta[GID.prop.famRole] = id; ich = true; } } });
+        if(ich) save();
+    }catch(e){}
+  }
+  const FAM_PROPS = [{id: GID.prop.famRole, name: 'Role in household', type: 'list', vl: FAM_ROLE.vl, multi: false, clsShow: [GID.cls.person]}, {id: GID.prop.famNotes, name: 'Notes', type: 'text', clsShow: [GID.cls.person]}];
   FAM_PROPS.forEach(fp => { if(!META.some(f => f.id === fp.id)) META.push({...fp}); });
   // the sighted / caught counts of a fish are properties of the Fish class
   if(!META.some(f => f.id === GID.prop.timesSighted)) META.push({id: GID.prop.timesSighted, name: 'Times Sighted', type: 'number', clsShow: [GID.cls.fish]});
@@ -5670,14 +5686,14 @@ dialog .txt{min-width:0;width:100%}
   // Family members = Person objects with Family member = yes. MEM is built from them (member id = familyId,
   // so Journey owners and other references keep working); saveMem writes MEM back into those objects.
   // Role and notes are properties of the Person; colour and health notes are kept on the object (fam).
-  const FAM_OWN = new Set(['id', 'personId', 'name', 'role', 'notes', 'birthday']);
+  const FAM_OWN = new Set(['id', 'personId', 'name', 'role', 'roleId', 'notes', 'birthday']);
   const famColor = id => { let h = 0; for(const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return MEM_COLORS[h % MEM_COLORS.length]; };
   function memFromItems(){
     const old = new Map(MEM.map(m => [m.id, m]));
     MEM = K.items.filter(i => i.cls === GID.cls.person && (i.meta || {})[GID.prop.familymember] === true).map(it => {
       const id = it.familyId || it.id, m = old.get(id) || {id}, meta = it.meta || {};
       Object.keys(m).forEach(k => { if(k !== 'id') delete m[k]; });
-      Object.assign(m, it.fam || {}, {personId: it.id, name: it.name || '', role: meta[GID.prop.famRole] || '', notes: meta[GID.prop.famNotes] || ''});
+      Object.assign(m, it.fam || {}, {personId: it.id, name: it.name || '', roleId: meta[GID.prop.famRole] || '', role: famRoleName(meta[GID.prop.famRole]), notes: meta[GID.prop.famNotes] || ''});
       if(!m.color) m.color = famColor(id);
       return m;
     });
@@ -5689,7 +5705,7 @@ dialog .txt{min-width:0;width:100%}
       keep.add(it.id);
       it.cls = GID.cls.person; it.familyId = m.id; it.meta = it.meta || {};
       it.meta[GID.prop.familymember] = true;
-      if(m.role !== undefined) it.meta[GID.prop.famRole] = m.role;
+      if(m.roleId !== undefined) it.meta[GID.prop.famRole] = m.roleId;
       if(m.notes !== undefined) it.meta[GID.prop.famNotes] = m.notes;
       const fam = {}; Object.keys(m).forEach(k => { if(!FAM_OWN.has(k) && m[k] !== undefined) fam[k] = m[k]; }); it.fam = fam;
     });
@@ -5780,7 +5796,9 @@ dialog .txt{min-width:0;width:100%}
     document.getElementById('mPersonHint').textContent = persons.length ? 'Choose from the existing persons. Create a new person in Knowledge or on the Contacts page first.' : 'There are no persons left to add. Create a new person in Knowledge or on the Contacts page first.';
     document.getElementById('mName').value = m ? memTitle(m) : '';
     document.getElementById('mColor').value = m && m.color ? m.color : randColor();
-    document.getElementById('mRole').value = m ? (m.role || '') : '';
+    { const rs = document.getElementById('mRole'), rv = vlValues(FAM_ROLE.vl), cur = m ? (m.roleId || '') : '';
+      rs.innerHTML = '<option value="">None</option>' + rv.map(v => `<option value="${esc(v.id)}">${esc(v.name)}</option>`).join('');
+      rs.value = rv.some(v => v.id === cur) ? cur : ''; }
     document.getElementById('mNotes').value = m ? (m.notes || '') : '';
     document.getElementById('mDelete').hidden = !m;
     paintMemAv();
@@ -5800,7 +5818,7 @@ dialog .txt{min-width:0;width:100%}
     if(!pe){ document.getElementById('mPerson').focus(); return; }
     const nn = document.getElementById('mName').value.trim();
     if(nn && nn !== pe.name){ pe.name = nn; try{ save(); }catch(e){} }
-    const vals = {personId: pid, name: pe.name, color: document.getElementById('mColor').value, role: document.getElementById('mRole').value.trim(), notes: document.getElementById('mNotes').value.trim()};
+    const vals = {personId: pid, name: pe.name, color: document.getElementById('mColor').value, roleId: document.getElementById('mRole').value, role: famRoleName(document.getElementById('mRole').value), notes: document.getElementById('mNotes').value.trim()};
     if(memEditing){ Object.assign(memEditing, vals); delete memEditing.birthday; } else MEM.push({id: guid(), ...vals});
     saveMem(); renderMembers(); syncFamilyPersons(); memDlg.close();
   });
@@ -6580,7 +6598,7 @@ dialog .txt{min-width:0;width:100%}
       else if(key === 'nacls'){ NACLS = list; saveNacls(); }
       else if(key === 'dbicons'){ DBICONS = list; saveDbIcons(); }
       else if(key === 'classes'){ CLASSES = list; ensureClassWf(); saveClasses(); }
-      else if(key === 'valuelists'){ VLISTS = list; saveVL(); }
+      else if(key === 'valuelists'){ VLISTS = list; saveVL(); try{ memFromItems(); renderMembers(); }catch(e){} }
       else if(key === 'workflows'){ WFLOWS = list.length ? list : WFLOWS; saveWF(); if(ensureClassWf()) saveClasses(); }
       else if(key === 'properties'){ let added = renameShow(list); if(!list.some(f => f.id === GID.prop.relatedTo)){ added = true; list = list.concat([{...REL_PROP}]); } if(!list.some(f => f.id === GID.prop.birthday)){ added = true; list = list.concat([{...BDAY_PROP}]); } FAM_PROPS.forEach(fp => { if(!list.some(f => f.id === fp.id)){ added = true; list = list.concat([{...fp}]); } }); META = list;
         saveMeta(); if(added && SH.role === 'admin' && SH.db) setTimeout(() => dbPush('properties', META), 0); }
