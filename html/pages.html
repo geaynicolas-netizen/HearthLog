@@ -756,7 +756,7 @@
   <form id="itemForm" autocomplete="off">
     <h3 id="itemDlgTitle" class="pane-title" style="margin:0">Item details</h3>
     <label class="field"><span class="row-label">Name</span><input class="txt" id="itName" type="text" maxlength="60" required></label>
-    <label class="field"><span class="row-label">Class</span><select class="txt" id="itClass"></select></label>
+    <label class="field" id="itClassWrap"><span class="row-label">Class</span><select class="txt" id="itClass"></select></label>
     <div id="itFishInfo" hidden></div>
     <div id="itFields"></div>
     <div id="itSys" class="field" style="font-size:13px;color:#5a6b62"></div>
@@ -851,7 +851,7 @@
     <label class="field"><span class="row-label">Person</span><select class="txt" id="mPerson" required></select><span class="dlg-hint" id="mPersonHint">Choose from the existing persons. Create a new person in Knowledge or on the Contacts page first.</span></label>
     <label class="field"><span class="row-label">Name</span><input class="txt" id="mName" type="text" maxlength="60" placeholder="Name of this person"><span class="dlg-hint">Changing the name renames the person everywhere.</span></label>
     <div class="field"><span class="row-label">Icon colour</span><span style="display:flex;align-items:center;gap:14px"><span id="mAv" aria-hidden="true"></span><input type="color" id="mColor" aria-label="Background colour of the icon" style="width:48px;height:36px;padding:2px;border-radius:10px;border:1px solid #9cb9c7;background:#fff;cursor:pointer"><span class="muted small">The icon shows the person's initials on this colour.</span></span></div>
-    <label class="field"><span class="row-label">Role</span><select class="txt" id="mRole"></select></label>
+    <label class="field"><span class="row-label">Role in household</span><select class="txt" id="mRole"></select></label>
     <label class="field"><span class="row-label">Notes</span><input class="txt" id="mNotes" type="text" maxlength="120"></label>
     <div class="dlg-foot"><button class="nb" type="button" id="mDelete" data-cfm="They are no longer shown as a family member. Their Person object and everything linked to it stay." hidden>Remove from family</button><button class="nb" type="button" id="mCancel">Cancel</button><button class="nb primary" type="submit">Save</button></div>
   </form>

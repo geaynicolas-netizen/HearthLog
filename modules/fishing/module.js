@@ -60,7 +60,7 @@
         ${list.length ? `<p class="bk-total"><span>Total</span><strong>${tS} sighted · ${tC} caught</strong></p>` : ''}
         <dialog id="fsCreateDlg" aria-labelledby="fsCreateTitle"><form method="dialog" id="fsCreateForm" autocomplete="off"><h3 id="fsCreateTitle" class="pane-title" style="margin:0">Create Fish</h3>
           <label class="field"><span class="row-label">Name</span><input class="txt" id="fsCreateName" type="text" maxlength="60" required></label>
-          <label class="field"><span class="row-label">Class</span><input class="txt" id="fsCreateClass" type="text" value="${esc((classById(GID.cls.fish) || {name: 'Fish'}).name)}" readonly aria-readonly="true" title="Fish are always of class Fish"></label>
+          <p class="dlg-hint">Class: ${esc((classById(GID.cls.fish) || {name: 'Fish'}).name)}</p>
           <div id="fsCreateFields"></div>
           <p class="dlg-hint" id="fsCreateHint"></p>
           <div class="dlg-foot"><button class="nb" type="button" id="fsCreateCancel">Cancel</button><button class="nb primary" type="submit">Create</button></div></form></dialog>`;

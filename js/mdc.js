@@ -129,7 +129,8 @@
   };
   const fieldsFor = it => META.filter(f => applies(f, it));
   // a property can be hidden from the mdc on one class and shown on another
-  const hiddenOn = (f, it) => { const k = CLASSES.find(x => x.id === it.cls); return !!(k && (k.hide || []).includes(f.id)); };
+  // Role in household is set where family members are managed (Fellowship), not on the Person's mdc
+  const hiddenOn = (f, it) => { if(f.id === GID.prop.famRole) return true; const k = CLASSES.find(x => x.id === it.cls); return !!(k && (k.hide || []).includes(f.id)); };
   const personCat = () => K.cats.find(c => /^persons?$/i.test(c.name.trim())) || K.cats.find(c => /^people$/i.test(c.name.trim()));
   const sourceCat = f => f.cat ? K.cats.find(c => c.id === f.cat) : personCat();
   function sourceItems(f){
@@ -235,12 +236,12 @@
     document.getElementById('itemDlgTitle').textContent = it.name;
     document.getElementById('itName').value = it.name;
     fillItemClass(it.cls);
-    // the class is chosen once: after that the object keeps it
-    { const cs = document.getElementById('itClass'); cs.disabled = !!it.cls; cs.title = it.cls ? 'The class of an object cannot be changed after it is created.' : ''; }
+    // the class is chosen once, when the object is created: after that it is only shown, in the system properties
+    document.getElementById('itClassWrap').hidden = !!it.cls;
     fillFields(itFields, it);
     paintFishInfo(it);
     { const by = K.items.find(x => x.id === it.createdBy);
-      document.getElementById('itSys').innerHTML = `<details><summary class="row-label" style="cursor:pointer">System properties</summary><div style="margin-top:6px">ID: ${esc(numTag(it.num) || 'Given on next save')}</div><div>GUID: <code class="guid">${esc(it.id)}</code></div><div>Date created: ${esc(it.created || 'Not recorded')}</div><div>Date modified: ${esc(it.modified || 'Not changed since this was added')}</div><div>Created by: ${esc(by ? by.name : 'Not recorded')}</div></details>`; }
+      document.getElementById('itSys').innerHTML = `<details><summary class="row-label" style="cursor:pointer">System properties</summary><div style="margin-top:6px">ID: ${esc(numTag(it.num) || 'Given on next save')}</div>${it.cls ? `<div>Class: ${esc((CLASSES.find(k => k.id === it.cls) || {name: 'Unknown class'}).name)}</div>` : ''}<div>GUID: <code class="guid">${esc(it.id)}</code></div><div>Date created: ${esc(it.created || 'Not recorded')}</div><div>Date modified: ${esc(it.modified || 'Not changed since this was added')}</div><div>Created by: ${esc(by ? by.name : 'Not recorded')}</div></details>`; }
     const docBox = document.getElementById('itDoc'), like = isDocLike(it);
     docBox.hidden = !like;
     if(like){
@@ -393,7 +394,8 @@
     if(!canDo(itEditing, 'edit')) return;
     { const miss = missingReq(itEditing); let n = document.getElementById('itAclNote'); if(miss.length){ if(n) n.textContent = 'Required: ' + miss.join(', ') + '.'; return; } }
     itEditing.name = name;
-    const cls = document.getElementById('itClass').value;
+    // an object keeps its class; only a new object without one takes the class picked here
+    const cls = itEditing.cls || document.getElementById('itClass').value;
     if(cls) itEditing.cls = cls; else delete itEditing.cls;
     itEditing.meta = itEditing.meta || {};
     readFields(itFields, itEditing);
