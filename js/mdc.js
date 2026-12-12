@@ -152,6 +152,8 @@
       ? `<label class="field"><span class="row-label">${esc(f.name)}</span><select class="txt" data-mf="${f.id}"></select></label><p class="dlg-hint" data-mf-hint="${f.id}"></p>`
       : f.type === 'check'
       ? `<label class="field mf-check"><input type="checkbox" data-mf="${f.id}"> ${esc(f.name)}</label>`
+      : f.type === 'longtext'
+      ? `<label class="field"><span class="row-label">${esc(f.name)}</span><textarea class="txt mf-long" rows="5" maxlength="5000" data-mf="${f.id}"></textarea></label>`
       : `<label class="field"><span class="row-label">${esc(f.name)}</span><input class="txt" type="${f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : 'text'}"${f.type === 'date' ? '' : f.type === 'number' ? ' step="any" inputmode="decimal"' : ' maxlength="80"'} data-mf="${f.id}"${f.id === GID.prop.doctype ? ' list="dtList"' : ''}></label>`).join('') + `<datalist id="dtList">${[...new Set(K.items.map(i => ((i.meta || {})[GID.prop.doctype] || '').trim()).filter(Boolean))].sort().map(t => `<option value="${esc(t)}">`).join('')}</datalist>`;
     fieldsFor(it).filter(f => !hiddenOn(f, it)).forEach(f => {
       const raw = (it.meta || {})[f.id];
@@ -405,7 +407,7 @@
   let NACLS = [];
   try{ const n = JSON.parse(localStorage.getItem(NACL_KEY) || 'null'); if(Array.isArray(n)) NACLS = n; }catch(e){}
   const saveNacls = () => { try{ localStorage.setItem(NACL_KEY, JSON.stringify(NACLS)); }catch(e){} dbPush('nacls', NACLS); };
-  const DB_TYPES = {checklist: 'Checklist', text: 'Text', number: 'Number', date: 'Date', check: 'Yes / no', list: 'Value list', item: 'Item', object: 'Object'};
+  const DB_TYPES = {checklist: 'Checklist', text: 'Text', longtext: 'Long text', number: 'Number', date: 'Date', check: 'Yes / no', list: 'Value list', item: 'Item', object: 'Object'};
   const onClass = (f, kid) => (f.clsShow || []).includes(kid);
   const propsOf = kid => META.filter(f => onClass(f, kid));
   function addPropToClass(pid, kid){

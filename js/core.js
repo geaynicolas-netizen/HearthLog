@@ -22,13 +22,13 @@
   // Nothing of them is kept in the browser; whatever an older version left there is moved up once, then deleted.
   var OB = {last: {}, first: {}, timers: {}, legacy: {}};
   // family members are not a list of their own any more: they are Person objects with Family member = yes
-  const OB_NAMES = ['knowledge', 'recipes', 'fish', 'contacts', 'avatars', 'garage'];
+  // recipes are Recipe objects in knowledge too (supabase/recipes.sql moved the old list)
+  const OB_NAMES = ['knowledge', 'fish', 'contacts', 'avatars', 'garage'];
   function obGet(name){
     if(name === 'knowledge') return {cats: K.cats, items: K.items, ...(Number.isInteger(K.numSeq) ? {numSeq: K.numSeq} : {})};
     if(name === 'family') return MEM;
     if(name === 'avatars') return AVS;
     if(name === 'garage') return GAR;
-    if(name === 'recipes') return KT.recipes;
     const m = {}; P.forEach(p => { const a = p[name]; if(a && a.length) m[p.id] = a; }); return m;
   }
   function obSet(name, d){
@@ -37,7 +37,6 @@
     else if(name === 'family') MEM = Array.isArray(d) ? d : [];
     else if(name === 'avatars') AVS = Array.isArray(d) ? d : [];
     else if(name === 'garage') GAR = Array.isArray(d) ? d : [];
-    else if(name === 'recipes') KT.recipes = Array.isArray(d) ? d : [];
     else P.forEach(p => { p[name] = (d && d[p.id]) || []; });
   }
   function obPush(name){
@@ -79,13 +78,13 @@
     try{ if(autoClassCats()) saveClasses(); }catch(e){}
     try{ if(syncClassSkill()) saveP(); }catch(e){}
     try{ render(); }catch(e){} try{ syncFamilyPersons(); }catch(e){} try{ renderMembers(); }catch(e){} try{ renderProf(); }catch(e){} try{ paintClasses(); }catch(e){}
-    try{ const kb = document.getElementById('profKitchen'); if(kb && typeof KV !== 'undefined') mountKitchen(kb); }catch(e){}
+    // modules whose page shows objects redraw it (refresh() in registerModule)
+    try{ Object.values(MOD_PARTS).forEach(m => { try{ if(m.refresh) m.refresh(); }catch(e){} }); }catch(e){}
   }
   function obLegacyDrop(name){
     try{
       if(name === 'knowledge') localStorage.removeItem(KEY);
       else if(name === 'family') localStorage.removeItem(MEM_KEY);
-      else if(name === 'recipes') ktSave();
       else persistP();
     }catch(e){}
     delete OB.legacy[name];

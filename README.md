@@ -18,6 +18,8 @@ A shared household database and dashboard (object types, classes and properties,
 
 Family members are Person objects with **Family member** ticked: tick it on any contact to show them on Fellowship. Run `supabase/family.sql` once after `phase2.sql` to move members from the old family list.
 
+Recipes are Recipe objects, like every other object: their category, time, ingredients and method are properties of the Recipe class, so they show on the Metadata Card and in Knowledge. Run `supabase/recipes.sql` once after `phase2.sql` to move recipes from the old recipe list.
+
 `phase2.sql` moves the data from `docs` into the tables once; the old `docs` rows stay as a safety copy and the app no longer writes them. Before `phase2.sql` has run, the app keeps using `docs` as in phase 1.
 
 ## Google Calendar

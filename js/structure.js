@@ -12,26 +12,6 @@
   function numList(list){ let ch = false, next = Math.max(0, ...list.map(x => Number.isInteger(x.num) ? x.num : 0)) + 1; list.forEach(x => { if(!Number.isInteger(x.num)){ x.num = next++; ch = true; } }); return ch; }
   const idTag = n => Number.isInteger(n) ? String(n) : '';
   const saveClasses = () => { numList(CLASSES); try{ localStorage.setItem(CLS_KEY, JSON.stringify(CLASSES)); }catch(e){} dbPush('classes', CLASSES); };
-  // Two classes with the same name are one class. The built-in class is kept, else one with a category, else the first.
-  // Objects, properties and skill rules of a removed class move to the kept one.
-  function dedupeClasses(){
-    const groups = {};
-    CLASSES.forEach(k => { const key = (k.name || '').trim().toLowerCase(); (groups[key] = groups[key] || []).push(k); });
-    const remap = {}, keep = [];
-    Object.values(groups).forEach(g => {
-      const kept = g.find(k => Object.values(GID.cls).includes(k.id)) || g.find(k => k.cat) || g[0];
-      keep.push(kept);
-      g.forEach(k => { if(k !== kept) remap[k.id] = kept.id; });
-    });
-    if(!Object.keys(remap).length) return false;
-    const fix = id => remap[id] || id;
-    CLASSES = keep;
-    K.items.forEach(i => { if(i.cls) i.cls = fix(i.cls); });
-    if(typeof P !== 'undefined') P.forEach(p => { if(p.skillCls) p.skillCls = fix(p.skillCls); (p.fish || []).forEach(f => { if(f.cls) f.cls = fix(f.cls); }); (p.contacts || []).forEach(c => { if(c.cls) c.cls = fix(c.cls); }); });
-    META.forEach(f => { if(f.clsShow) f.clsShow = [...new Set(f.clsShow.map(fix))]; });
-    saveClasses(); save(); saveMeta(); if(typeof P !== 'undefined') saveP();
-    return true;
-  }
   // Bard's Song contacts are of class Person, so the Person class always exists
   // Object types: every class belongs to one. Document, Person, Animal and Location are the starting list.
   const OT_KEY = 'hearthbook-objtypes-v1';
@@ -121,6 +101,9 @@
     if(k){ const o = OBJ_TYPES.find(x => x.id === k.ot); return otAllowsFiles(o); }
     return isDocItem(it);
   }
+  // modules add the properties and value lists their classes need (run once the shared structure has loaded);
+  // BUILTIN_PROPS: properties a module needs, so they cannot be removed
+  const STRUCT_HOOKS = [], BUILTIN_PROPS = new Set();
   function ensureNoteStructure(){
     try{
       if(SH.db && !(SH.gotS && SH.gotS.classes && SH.gotS.properties && SH.gotS.objtypes && SH.gotS.valuelists)) return;
@@ -150,6 +133,7 @@
       if(!VLISTS.some(l => l.id === FAM_ROLE.vl)){ VLISTS.push({id: FAM_ROLE.vl, name: 'Household role', items: Object.entries(FAM_ROLE.vals).map(([name, id]) => ({id, name}))}); saveVL(); }
       { const rf = META.find(f => f.id === GID.prop.famRole); if(rf && (rf.type !== 'list' || !rf.vl)){ rf.type = 'list'; rf.vl = FAM_ROLE.vl; rf.multi = false; pch = true; } }
       famRoleFix();
+      STRUCT_HOOKS.forEach(h => { try{ if(h()) pch = true; }catch(e){} });
       if(cch) saveClasses(); if(pch) saveMeta();
       if(cch || pch){ try{ paintDb(); paintClasses(); paintMetaSettings(); }catch(e){} }
       try{ window.__jrSync && window.__jrSync(); }catch(e){}
@@ -188,8 +172,8 @@
   const byName = (a, b) => a.name.localeCompare(b.name);
   const childCats = parentId => K.cats.filter(c => c.parent === parentId).sort(byName);
   const itemsIn = catId => K.items.filter(i => i.category === catId).sort(byName);
-  // Objects are the things of a class: knowledge items, fish species, contacts and recipes. Each object has one class.
-  let profsRef = () => [], recipesRef = () => [];
+  // Objects are the things of a class: knowledge items (recipes too), fish species and contacts. Each object has one class.
+  let profsRef = () => [];
   const classById = id => CLASSES.find(k => k.id === id);
   // the category an item is shown in: its class's category when the class has one, otherwise its own
   const effCat = i => (i.cls && (classById(i.cls) || {}).cat) || i.category;
@@ -201,7 +185,6 @@
       (pr.fish || []).forEach(f => { if(f.cls === id) out.push({name: f.name, id: f.id, src: pr.id}); });
       (pr.contacts || []).forEach(c => { if(c.cls === id) out.push({name: c.name, id: c.id, src: pr.id}); });
     });
-    if(id === GID.cls.recipe){ const ck = profsRef().find(pr => pr.module === 'cooking'); recipesRef().filter(r => r.cls === GID.cls.recipe).forEach(r => out.push({name: r.name, id: r.id, src: ck && ck.id})); }
     return out;
   }
   function objectsIn(c){

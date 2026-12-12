@@ -10,7 +10,7 @@
   // a profession counts the objects of its module's class (module.json "class"; set once, when no class is chosen yet)
   // the skill points already earned under the old rules are kept as the starting count
   P.forEach(p => { if(p.skillCls || p.main) return; const c = modCls(moduleOf(p));
-    if(c){ p.skillCls = c; p.clsFor = c; p.clsXp = c === GID.cls.person ? (p.contactXp || 0) : c === GID.cls.recipe ? (p.recipeXp || 0) : objectsOfClass(c).length; } });
+    if(c){ p.skillCls = c; p.clsFor = c; p.clsXp = c === GID.cls.person ? (p.contactXp || 0) : objectsOfClass(c).length; } });
   render();
   paintClasses();
   function persistP(){ try{ localStorage.setItem(PKEY, JSON.stringify(P.map(p => ({...p, fish: [], contacts: []})))); }catch(e){} }

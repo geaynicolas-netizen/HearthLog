@@ -3,27 +3,53 @@
   // ---------- Cooking: kitchen board (recipes, week plan, shopping list) ----------
   document.addEventListener('click', e => { if(!(e.target.closest && e.target.closest('[data-kt-goshop]'))) return; const j = document.querySelector('[data-tab="journey"]'); if(j) j.click(); setTimeout(() => { const b = document.getElementById('jrShopBtn'); if(b) b.click(); window.scrollTo(0, 0); }, 0); });
   const KT_KEY = 'hearthbook-kitchen-v1';
-  const KT_CATS = ['All','Breakfast','Dinner','Soup','Baking'];
   const KT_DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
   const KT_MEALS = [['lunch','Lunch'],['dinner','Dinner']];
-  let KT = {recipes: [], saved: {}, weeks: {}, ticks: {}};
-  // every recipe is of class Recipe; recipes saved before classes existed are set here
-  recipesRef = () => { KT.recipes.forEach(r => { r.cls = GID.cls.recipe; }); return KT.recipes; };
-  // recipes are known now: remove duplicate classes, then count them for the skill rules and the class list
-  dedupeClasses();
-  paintClasses();
-  render();
+  // Recipes are objects of class Recipe, kept with all other objects. Their fields are properties of the Recipe class
+  // (made here once the shared structure has loaded; they cannot be removed). This browser keeps only which recipes
+  // are saved as favourites, the week plans and the ticked shopping items.
+  const RCP = {cat: 'b6b3ea19-f12e-4b80-8233-089c9e5219f0', time: 'a87b7ed2-7d8f-41f5-87ef-1ab654b0dfec', level: '6398d011-559f-4b26-b7c5-4371604669ab',
+    kids: '295c7343-903e-4db4-8340-b9e0e5feba70', serv: '1754bc40-6e43-420c-92f6-1ea5527dd7c5', ing: '74e82330-b10e-4799-809c-9191d7ec993a', steps: '40903f7b-59b3-4358-bdb0-f5980d980b86'};
+  const RCP_VL = {
+    cat: {id: '1676d857-32b6-41be-aa75-ae847986e742', name: 'Recipe category', vals: {Breakfast: '5576fd7b-89ee-44dc-95f9-ad737ff5501a', Dinner: 'c53ccf07-0936-4808-9366-7616e4d7ac5f', Soup: 'eae9312b-b77f-43bd-a53e-86e6be303534', Baking: 'cfdc1a6c-3807-42c6-8966-a87397a8e2a5'}},
+    level: {id: '30957f30-ae57-4879-9160-763e5e5a674b', name: 'Difficulty', vals: {Easy: '6063c162-e9ce-42a6-970b-f35c93c544c1', Medium: '41f3369b-e54b-4be6-abdf-1c3e2e980486', Hard: 'f2a53d29-bb21-408a-91a2-652082f198c5'}}};
+  Object.values(RCP).forEach(id => BUILTIN_PROPS.add(id));
+  STRUCT_HOOKS.push(() => {
+    if(!CLASSES.some(k => k.id === GID.cls.recipe)){ const k = {id: GID.cls.recipe, name: 'Recipe', ot: GID.ot.document}; try{ if(WFLOWS[0]) k.wf = WFLOWS[0].id; }catch(e){} CLASSES.push(k); saveClasses(); }
+    Object.values(RCP_VL).forEach(l => { if(!VLISTS.some(x => x.id === l.id)){ VLISTS.push({id: l.id, name: l.name, items: Object.entries(l.vals).map(([name, id]) => ({id, name}))}); saveVL(); } });
+    let ch = false;
+    const mk = (id, name, type, extra) => { if(!META.some(f => f.id === id)){ META.push({id, name, type, clsShow: [GID.cls.recipe], ...(extra || {})}); ch = true; } };
+    mk(RCP.cat, 'Recipe category', 'list', {vl: RCP_VL.cat.id, multi: false});
+    mk(RCP.time, 'Total time (minutes)', 'number');
+    mk(RCP.level, 'Difficulty', 'list', {vl: RCP_VL.level.id, multi: false});
+    mk(RCP.kids, 'Kid friendly', 'check');
+    mk(RCP.serv, 'Servings', 'number');
+    mk(RCP.ing, 'Ingredients', 'longtext');
+    mk(RCP.steps, 'Method', 'longtext');
+    return ch;
+  });
+  const ktVlNames = vl => ((VLISTS.find(l => l.id === vl) || {}).items || []).map(v => v.name);
+  const ktVlName = (vl, id) => (((VLISTS.find(l => l.id === vl) || {}).items || []).find(v => v.id === id) || {}).name || '';
+  const ktVlId = (vl, name) => (((VLISTS.find(l => l.id === vl) || {}).items || []).find(v => v.name === name) || {}).id || '';
+  const ktCats = () => { const c = ktVlNames(RCP_VL.cat.id); return c.length ? c : Object.keys(RCP_VL.cat.vals); };
+  const ktLevels = () => { const c = ktVlNames(RCP_VL.level.id); return c.length ? c : Object.keys(RCP_VL.level.vals); };
+  // the recipes as the Cooking page uses them, read from the Recipe objects
+  function ktAll(){
+    return K.items.filter(i => i.cls === GID.cls.recipe).map(i => { const m = i.meta || {}; return {
+      id: i.id, name: i.name || '', cat: ktVlName(RCP_VL.cat.id, m[RCP.cat]), time: Number(m[RCP.time]) || 0, level: ktVlName(RCP_VL.level.id, m[RCP.level]),
+      old: i.recipeId || '', kids: m[RCP.kids] === true, base: Number(m[RCP.serv]) || 4, ing: ktParseIng(String(m[RCP.ing] || '')), steps: String(m[RCP.steps] || '').split('\n').map(l => l.trim()).filter(Boolean)}; })
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+  let KT = {saved: {}, weeks: {}, ticks: {}};
   try{
     const o = JSON.parse(localStorage.getItem(KT_KEY) || 'null');
     if(o && typeof o === 'object'){
-      if(Array.isArray(o.recipes) && o.recipes.length && o.recipes.every(r => r && typeof r.id === 'string' && Array.isArray(r.ing) && Array.isArray(r.steps))) OB.legacy.recipes = o.recipes;
       if(o.saved && typeof o.saved === 'object') KT.saved = o.saved;
       if(o.weeks && typeof o.weeks === 'object') KT.weeks = o.weeks;
       if(o.ticks && typeof o.ticks === 'object') KT.ticks = o.ticks;
     }
   }catch(e){}
-  KT.recipes = [];
-  const ktSave = () => { try{ localStorage.setItem(KT_KEY, JSON.stringify({...KT, recipes: []})); }catch(e){} obPush('recipes'); };
+  const ktSave = () => { try{ localStorage.setItem(KT_KEY, JSON.stringify(KT)); }catch(e){} };
   // count the recipes only now that the saved ones are loaded
   try{ if(syncClassSkill()) saveP(); }catch(e){}
   const KV = {tab: 'recipes', cat: 'All', q: '', max: 999, fav: false, sel: null, serv: 4, checked: {}, wkStart: null, undo: null, msg: '', formOpen: false, finding: false, findMsg: '', draft: null};
@@ -31,18 +57,18 @@
   const ktIsoParts = mon => { const t = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 3), y = t.getFullYear(), j1 = new Date(y, 0, 1); return [y, Math.floor(Math.round((t - j1) / 864e5) / 7) + 1]; };
   const ktKey = mon => { const p = ktIsoParts(mon); return p[0] + '-W' + String(p[1]).padStart(2, '0'); };
   const ktIsoMonday = (y, n) => { const m = ktMonday(new Date(y, 0, 4)); return new Date(m.getFullYear(), m.getMonth(), m.getDate() + (n - 1) * 7); };
-  const ktAmt = (a, unit, f) => { let v = a * f; if(unit === 'g' || unit === 'ml'){ v = v >= 50 ? Math.round(v / 5) * 5 : Math.round(v); return v + ' ' + unit; } return String(Math.round(v * 2) / 2); };
-  const ktQty = (n, unit) => unit === 'g' || unit === 'ml' ? (n >= 1000 ? (Math.round(n / 10) / 100) + (unit === 'g' ? ' kg' : ' l') : ktAmt(n, unit, 1)) : String(Math.round(n * 2) / 2);
+  const ktAmt = (a, unit, f) => { if(a == null) return ''; let v = a * f; if(unit === 'g' || unit === 'ml'){ v = v >= 50 ? Math.round(v / 5) * 5 : Math.round(v); return v + ' ' + unit; } return String(Math.round(v * 2) / 2); };
+  const ktQty = (n, unit) => n == null ? '' : unit === 'g' || unit === 'ml' ? (n >= 1000 ? (Math.round(n / 10) / 100) + (unit === 'g' ? ' kg' : ' l') : ktAmt(n, unit, 1)) : String(Math.round(n * 2) / 2);
   const ktParseIng = text => text.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
     const m = l.match(/^(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)?\s+(.+)$/i);
-    if(!m) return [1, '', l];
+    if(!m) return [null, '', l];
     let n = parseFloat(m[1].replace(',', '.')), u = (m[2] || '').toLowerCase();
     if(u === 'kg'){ n *= 1000; u = 'g'; } else if(u === 'l'){ n *= 1000; u = 'ml'; }
     return [n, u, m[3]];
   });
   const ktVisible = () => {
     const q = KV.q.trim().toLowerCase();
-    return KT.recipes.filter(r => (KV.cat === 'All' || r.cat === KV.cat) && r.time <= KV.max && (!KV.fav || KT.saved[r.id]) && (!q || (r.name + ' ' + r.ing.map(i => i[2]).join(' ')).toLowerCase().includes(q)));
+    return ktAll().filter(r => (KV.cat === 'All' || r.cat === KV.cat) && r.time <= KV.max && (!KV.fav || KT.saved[r.id]) && (!q || (r.name + ' ' + r.ing.map(i => i[2]).join(' ')).toLowerCase().includes(q)));
   };
   let ktBox = null;
   function ktHead(){
@@ -50,44 +76,44 @@
     return `<div class="kt-tabs" role="tablist">${tabs.map(t => `<button class="chip kt-chip" type="button" role="tab" data-kt-tab="${t[0]}" aria-pressed="${KV.tab === t[0]}">${t[1]}</button>`).join('')}<button class="nb kt-goshop" type="button" data-kt-goshop="1" title="Go to Shopping lists"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.4l2.1 11.2a1.5 1.5 0 0 0 1.5 1.2h8a1.5 1.5 0 0 0 1.5-1.1L20 8H6.2"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg>Go to Shopping lists</button></div>`;
   }
   function ktRecipes(){
-    const v = ktVisible(), R = KT.recipes;
+    const v = ktVisible(), R = ktAll();
     const avg = v.length ? Math.round(v.reduce((a, r) => a + r.time, 0) / v.length) : 0;
     const fast = v.slice().sort((a, b) => a.time - b.time)[0];
     const saved = Object.keys(KT.saved).filter(k => KT.saved[k] && R.some(r => r.id === k)).length;
     const r = R.find(x => x.id === KV.sel) || null;
     const stats = `<div class="kt-stats"><div><span>Showing</span><b>${v.length} of ${R.length}</b></div><div><span>Average time</span><b>${v.length ? avg : '–'} min</b></div><div><span>Quickest</span><b>${fast ? fast.time + ' min' : '–'}</b>${fast ? `<small>${esc(fast.name)}</small>` : ''}</div><div><span>Saved</span><b>${saved}</b></div></div>`;
-    const controls = `<div class="kt-controls"><input class="txt" type="search" id="ktQ" placeholder="Search recipes or ingredients" aria-label="Search recipes or ingredients" value="${esc(KV.q)}"><select class="txt" id="ktT" aria-label="Maximum time"><option value="999"${KV.max === 999 ? ' selected' : ''}>Any time</option><option value="30"${KV.max === 30 ? ' selected' : ''}>Up to 30 min</option><option value="45"${KV.max === 45 ? ' selected' : ''}>Up to 45 min</option></select>${KT_CATS.map(c => `<button class="chip kt-chip" type="button" data-kt-cat="${c}" aria-pressed="${KV.cat === c}">${c}</button>`).join('')}<button class="chip kt-chip" type="button" id="ktFav" aria-pressed="${KV.fav}">Saved only</button></div>`;
+    const controls = `<div class="kt-controls"><input class="txt" type="search" id="ktQ" placeholder="Search recipes or ingredients" aria-label="Search recipes or ingredients" value="${esc(KV.q)}"><select class="txt" id="ktT" aria-label="Maximum time"><option value="999"${KV.max === 999 ? ' selected' : ''}>Any time</option><option value="30"${KV.max === 30 ? ' selected' : ''}>Up to 30 min</option><option value="45"${KV.max === 45 ? ' selected' : ''}>Up to 45 min</option></select>${['All', ...ktCats()].map(c => `<button class="chip kt-chip" type="button" data-kt-cat="${c}" aria-pressed="${KV.cat === c}">${c}</button>`).join('')}<button class="chip kt-chip" type="button" id="ktFav" aria-pressed="${KV.fav}">Saved only</button></div>`;
     const list = v.length ? v.map(x => `<button class="kt-card" type="button" data-kt-id="${esc(x.id)}" aria-pressed="${KV.sel === x.id}"><span class="kt-cardcat"><span>${esc(x.cat)}</span>${KT.saved[x.id] ? '<span>Saved</span>' : ''}</span><b>${esc(x.name)}</b><span class="kt-bar"><i style="width:${Math.min(100, Math.round(x.time / 60 * 100))}%"></i></span><span class="muted small">${x.time} min · ${esc(x.level)}${x.kids ? ' · Kid friendly' : ''}</span></button>`).join('') : '<p class="muted">No recipes match these filters.</p>';
     let detail = '<p class="muted">Choose a recipe to see the details.</p>';
     if(r){
       const f = KV.serv / (r.base || 4), ck = KV.checked[r.id] || {};
-      detail = `<div class="kt-dtop"><div><span class="muted small">${esc(r.cat)}</span><h4 class="kt-title">${esc(r.name)}</h4><span class="muted small">${r.time} min · ${esc(r.level)}</span></div><button class="nb" type="button" id="ktSave" aria-pressed="${!!KT.saved[r.id]}">${KT.saved[r.id] ? 'Saved' : 'Save'}</button></div>
+      detail = `<div class="kt-dtop"><div><span class="muted small">${esc(r.cat)}</span><h4 class="kt-title">${esc(r.name)}</h4><span class="muted small">${r.time} min · ${esc(r.level)}</span></div><span><button class="nb" type="button" data-kt-edit="${esc(r.id)}">Edit</button> <button class="nb" type="button" id="ktSave" aria-pressed="${!!KT.saved[r.id]}">${KT.saved[r.id] ? 'Saved' : 'Save'}</button></span></div>
         <div class="kt-serv"><span>Servings</span><button class="nb" type="button" id="ktMinus" aria-label="Fewer servings">&minus;</button><output>${KV.serv}</output><button class="nb" type="button" id="ktPlus" aria-label="More servings">+</button><span class="muted small">Tick items as you gather them</span></div>
-        <h5 class="kt-h">Ingredients</h5><ul class="kt-ing">${r.ing.map((i, n) => `<li><label><input type="checkbox" data-kt-n="${n}"${ck[n] ? ' checked' : ''}><span><b>${ktAmt(i[0], i[1], f)}</b> ${esc(i[2])}</span></label></li>`).join('')}</ul>
+        <h5 class="kt-h">Ingredients</h5><ul class="kt-ing">${r.ing.map((i, n) => `<li><label><input type="checkbox" data-kt-n="${n}"${ck[n] ? ' checked' : ''}><span>${i[0] == null ? '' : `<b>${ktAmt(i[0], i[1], f)}</b> `}${esc(i[2])}</span></label></li>`).join('')}</ul>
         <h5 class="kt-h">Method</h5><ol class="kt-steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>`;
     }
     return stats + controls + `<div class="kt-main"><div class="kt-list">${list}</div><div class="kt-detail">${detail}</div></div>`;
   }
   function ktManage(){
-    const R = KT.recipes;
+    const R = ktAll();
     const d = KV.draft || {name: '', cat: 'Dinner', time: 30, level: 'Easy', kids: true, ing: '', steps: ''};
     const form = KV.formOpen ? `<div class="kt-form"><label>Recipe name<input class="txt" type="text" id="kfName" maxlength="80" value="${esc(d.name)}"></label>
-      <div class="kt-row"><label>Category<select class="txt" id="kfCat">${KT_CATS.slice(1).map(c => `<option${c === d.cat ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
+      <div class="kt-row"><label>Category<select class="txt" id="kfCat">${ktCats().map(c => `<option${c === d.cat ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
       <label>Total time (minutes)<input class="txt" type="number" id="kfTime" min="1" max="600" value="${d.time}"></label>
-      <label>Difficulty<select class="txt" id="kfLevel">${['Easy', 'Medium', 'Hard'].map(c => `<option${c === d.level ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
+      <label>Difficulty<select class="txt" id="kfLevel">${ktLevels().map(c => `<option${c === d.level ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
       <label class="kt-check"><input type="checkbox" id="kfKids"${d.kids ? ' checked' : ''}> Kid friendly</label></div>
       <label>Ingredients, one per line (for four people)<textarea class="txt" id="kfIng" rows="5" placeholder="400 g penne&#10;2 garlic cloves&#10;150 ml cream">${esc(d.ing)}</textarea></label>
       <label>Method, one step per line<textarea class="txt" id="kfSteps" rows="5" placeholder="Boil the pasta until just tender.&#10;Stir in the cream.">${esc(d.steps)}</textarea></label>
       <div class="kt-row"><button class="nb" type="button" id="kfAdd">Add recipe</button><button class="nb" type="button" id="kfCancel">Cancel</button><span class="muted small" id="kfErr" role="alert"></span></div></div>` : '';
-    const rows = R.length ? R.map(r => `<li class="kt-rrow"><span class="kt-rname"><b>${esc(r.name)}</b><span class="muted small">${esc(r.cat)} · ${r.time} min · ${esc(r.level)}${r.kids ? ' · Kid friendly' : ''}</span></span><button class="icon item-del" type="button" data-kt-del="${esc(r.id)}" aria-label="Remove ${esc(r.name)}">&times;</button></li>`).join('') : '<li class="muted">The board is empty. Add your first recipe.</li>';
+    const rows = R.length ? R.map(r => `<li class="kt-rrow"><span class="kt-rname"><b>${esc(r.name)}</b><span class="muted small">${esc(r.cat)} · ${r.time} min · ${esc(r.level)}${r.kids ? ' · Kid friendly' : ''}</span></span><button class="nb" type="button" data-kt-edit="${esc(r.id)}">Edit</button><button class="icon item-del" type="button" data-kt-del="${esc(r.id)}" aria-label="Remove ${esc(r.name)}" data-cfm="“${esc(r.name)}” will be removed. You can undo it right after.">&times;</button></li>`).join('') : '<li class="muted">The board is empty. Add your first recipe.</li>';
     return `<div class="kt-row kt-between"><span class="muted">${R.length} ${R.length === 1 ? 'recipe' : 'recipes'} on the board</span><button class="nb" type="button" id="ktAdd" aria-expanded="${KV.formOpen}">${KV.formOpen ? 'Close form' : 'Add a recipe'}</button></div>${form}<p class="muted small" aria-live="polite">${KV.msg}</p><ul class="kt-rlist">${rows}</ul>`;
   }
   function ktBuildShop(wk){
-    const map = {}; let meals = 0;
+    const map = {}, all = ktAll(); let meals = 0;
     KT_DAYS.forEach((d, i) => KT_MEALS.forEach(m => {
-      const r = KT.recipes.find(x => x.id === wk[i + '-' + m[0]]); if(!r) return;
+      const r = all.find(x => x.id === wk[i + '-' + m[0]]); if(!r) return;
       meals++; const f = 4 / (r.base || 4);
-      r.ing.forEach(g => { const nm = String(g[2]).split(',')[0].trim(), k = nm.toLowerCase() + '|' + g[1]; if(!map[k]) map[k] = {key: k, name: nm, unit: g[1], qty: 0}; map[k].qty += g[0] * f; });
+      r.ing.forEach(g => { const nm = String(g[2]).split(',')[0].trim(), k = nm.toLowerCase() + '|' + g[1]; if(!map[k]) map[k] = {key: k, name: nm, unit: g[1], qty: null}; if(g[0] != null) map[k].qty = (map[k].qty || 0) + g[0] * f; });
     }));
     return {meals, items: Object.values(map).sort((a, b) => a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1)};
   }
@@ -97,11 +123,12 @@
     const ws = KV.wkStart, key = ktKey(ws), wk = KT.weeks[key] || {}, p = ktIsoParts(ws);
     const we = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + 6), fm = (d, o) => d.toLocaleDateString('en-GB', o);
     const isCur = key === ktKey(ktMonday(new Date())), today = (new Date().getDay() + 6) % 7;
-    let n = 0; KT_DAYS.forEach((d, i) => KT_MEALS.forEach(m => { if(KT.recipes.some(r => r.id === wk[i + '-' + m[0]])) n++; }));
+    const all = ktAll();
+    let n = 0; KT_DAYS.forEach((d, i) => KT_MEALS.forEach(m => { if(all.some(r => r.id === wk[i + '-' + m[0]])) n++; }));
     const grid = KT_DAYS.map((d, i) => { const dd = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + i);
-      return `<div class="kt-day${i === today && isCur ? ' today' : ''}"><b>${d}<small>${fm(dd, {day: 'numeric', month: 'short'})}</small></b>${KT_MEALS.map(m => { const k = i + '-' + m[0]; return `<label>${m[1]}<select class="txt" data-kt-slot="${k}" aria-label="${d} ${m[0]}"><option value="">Choose a recipe</option>${KT.recipes.map(r => `<option value="${esc(r.id)}"${r.id === wk[k] ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>`; }).join('')}</div>`; }).join('');
+      return `<div class="kt-day${i === today && isCur ? ' today' : ''}"><b>${d}<small>${fm(dd, {day: 'numeric', month: 'short'})}</small></b>${KT_MEALS.map(m => { const k = i + '-' + m[0]; return `<label>${m[1]}<select class="txt" data-kt-slot="${k}" aria-label="${d} ${m[0]}"><option value="">Choose a recipe</option>${all.map(r => `<option value="${esc(r.id)}"${r.id === wk[k] ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>`; }).join('')}</div>`; }).join('');
     const shop = ktBuildShop(wk);
-    const sl = shop.items.length ? shop.items.map(it => `<li><label><input type="checkbox" data-kt-k="${esc(it.key)}"${KT.ticks[key + '~' + it.key] ? ' checked' : ''}><span><b>${ktQty(it.qty, it.unit)}</b> ${esc(it.name)}</span></label></li>`).join('') : '<li class="muted">Pick meals above and the ingredients will be listed here.</li>';
+    const sl = shop.items.length ? shop.items.map(it => `<li><label><input type="checkbox" data-kt-k="${esc(it.key)}"${KT.ticks[key + '~' + it.key] ? ' checked' : ''}><span>${it.qty == null ? '' : `<b>${ktQty(it.qty, it.unit)}</b> `}${esc(it.name)}</span></label></li>`).join('') : '<li class="muted">Pick meals above and the ingredients will be listed here.</li>';
     return `<div class="kt-row"><button class="nb" type="button" id="kwPrev" aria-label="Previous week">&larr; Prev</button><b class="kt-wlabel">Week ${p[1]} · ${fm(ws, {day: 'numeric', month: 'short'})} – ${fm(we, {day: 'numeric', month: 'short', year: 'numeric'})}</b><button class="nb" type="button" id="kwNext" aria-label="Next week">Next &rarr;</button><button class="nb" type="button" id="kwThis">This week</button><label class="kt-wnum">Go to week <input class="txt" type="number" id="kwNum" min="1" max="53" value="${p[1]}"></label><button class="nb" type="button" id="kwClear">Clear week</button></div>
       <p class="muted small" aria-live="polite">${n} of ${KT_DAYS.length * KT_MEALS.length} meals planned ${KV.undo ? '<button class="nb" type="button" id="kwUndo">Undo</button>' : ''}</p>
       <div class="kt-wgrid">${grid}</div>
@@ -109,13 +136,17 @@
       ${KV.shopMsg ? `<p class="muted small" aria-live="polite">${esc(KV.shopMsg)}</p>` : ''}
       <p class="muted small">${shop.meals ? 'Ingredients for ' + shop.meals + (shop.meals === 1 ? ' meal' : ' meals') + ', for four people' : ''}</p><ul class="kt-shop">${sl}</ul>`;
   }
-  // Each recipe is worth 1 skill point on the Cooking profession. p.recipeXp counts the recipes already credited, so adding or removing a recipe moves the skill by the difference.
-  function syncRecipeXp(){
-    // Cooking's skill now follows its class (see syncClassSkill).
+  // a recipe moved from the old recipe list may have a new id (recipeId is the old one): the week plans and Saved follow it
+  function ktFollowIds(){
+    const all = ktAll(), now = id => { if(!id || all.some(r => r.id === id)) return id; const r = all.find(x => x.old === id); return r ? r.id : id; };
+    let ch = false;
+    Object.values(KT.weeks).forEach(wk => Object.keys(wk).forEach(k => { const n = now(wk[k]); if(n !== wk[k]){ wk[k] = n; ch = true; } }));
+    Object.keys(KT.saved).forEach(k => { const n = now(k); if(n !== k){ KT.saved[n] = KT.saved[k]; delete KT.saved[k]; ch = true; } });
+    if(ch) ktSave();
   }
   function ktPaint(){
-    syncRecipeXp();
-    if(!ktBox) return;
+    if(!ktBox || !document.contains(ktBox)) return;
+    ktFollowIds();
     const st = ktBox.querySelector('.kt-body');
     const keepFocus = document.activeElement && document.activeElement.id;
     const caret = document.activeElement && document.activeElement.selectionStart;
@@ -157,9 +188,11 @@
           ktReadDraft(); const d = KV.draft, name = d.name.trim(), time = parseInt(d.time, 10), ing = ktParseIng(d.ing), steps = d.steps.split('\n').map(l => l.trim()).filter(Boolean);
           const err = !name ? 'Give the recipe a name.' : !(time > 0) ? 'Enter the total time in minutes.' : !ing.length ? 'Add at least one ingredient.' : '';
           if(err){ ktBox.querySelector('#kfErr').textContent = err; return; }
-          const id = guid();
-          KT.recipes.push({id, name, cls: GID.cls.recipe, cat: d.cat, time, level: d.level, kids: d.kids, base: 4, ing, steps});
-          ktSave(); KV.formOpen = false; KV.draft = null; KV.findMsg = ''; KV.undo = null; KV.msg = 'Added ' + esc(name) + '.'; ktPaint(); return;
+          const it = stampNew({id: guid(), name, cls: GID.cls.recipe, meta: {}});
+          Object.assign(it.meta, {[RCP.cat]: ktVlId(RCP_VL.cat.id, d.cat), [RCP.time]: String(time), [RCP.level]: ktVlId(RCP_VL.level.id, d.level), [RCP.kids]: !!d.kids,
+            [RCP.serv]: '4', [RCP.ing]: d.ing.split('\n').map(l => l.trim()).filter(Boolean).join('\n'), [RCP.steps]: steps.join('\n')});
+          K.items.push(it); save(); try{ render(); }catch(e){}
+          KV.formOpen = false; KV.draft = null; KV.findMsg = ''; KV.undo = null; KV.msg = 'Added ' + esc(name) + '.'; ktPaint(); return;
         }
         case 'kwPrev': ktSetWeek(new Date(KV.wkStart.getFullYear(), KV.wkStart.getMonth(), KV.wkStart.getDate() - 7)); return;
         case 'kwNext': ktSetWeek(new Date(KV.wkStart.getFullYear(), KV.wkStart.getMonth(), KV.wkStart.getDate() + 7)); return;
@@ -169,16 +202,19 @@
         case 'kwShop': {
           const wk = KT.weeks[ktKey(KV.wkStart)] || {}, shop = ktBuildShop(wk), ip = ktIsoParts(KV.wkStart);
           if(!shop.items.length || typeof shopAddList !== 'function'){ KV.shopMsg = 'Plan some meals first.'; ktPaint(); return; }
-          const name = 'Week ' + ip[1] + ' groceries', r = shopAddList(name, shop.items.map(it => ktQty(it.qty, it.unit) + ' ' + it.name));
+          const name = 'Week ' + ip[1] + ' groceries', r = shopAddList(name, shop.items.map(it => (it.qty == null ? '' : ktQty(it.qty, it.unit) + ' ') + it.name));
           KV.shopMsg = (r.updated ? 'Updated' : 'Created') + ' "' + name + '" with ' + shop.items.length + ' items. Find it in Journey, Shopping lists.'; ktPaint(); return; }
         case 'kwUntick': { const pre = ktKey(KV.wkStart) + '~'; Object.keys(KT.ticks).forEach(k => { if(k.indexOf(pre) === 0) delete KT.ticks[k]; }); ktSave(); ktPaint(); return; }
       }
       if(t.dataset.ktDel){
-        const i = KT.recipes.findIndex(r => r.id === t.dataset.ktDel); if(i < 0) return;
-        const r = KT.recipes.splice(i, 1)[0]; delete KT.saved[r.id]; if(KV.sel === r.id) KV.sel = null;
-        KV.lastRemoved = {r, i}; ktSave(); KV.msg = 'Removed ' + esc(r.name) + '. <button class="nb" type="button" id="ktUndo">Undo</button>'; ktPaint(); return;
+        const it = K.items.find(x => x.id === t.dataset.ktDel && x.cls === GID.cls.recipe); if(!it) return;
+        K.items = K.items.filter(x => x !== it); delete KT.saved[it.id]; if(KV.sel === it.id) KV.sel = null;
+        KV.lastRemoved = it; ktSave(); save(); try{ render(); }catch(e){}
+        KV.msg = 'Removed ' + esc(it.name) + '. <button class="nb" type="button" id="ktUndo">Undo</button>'; ktPaint(); return;
       }
-      if(t.id === 'ktUndo' && KV.lastRemoved){ KT.recipes.splice(Math.min(KV.lastRemoved.i, KT.recipes.length), 0, KV.lastRemoved.r); KV.lastRemoved = null; ktSave(); KV.msg = 'Restored.'; ktPaint(); }
+      if(t.id === 'ktUndo' && KV.lastRemoved){ if(!K.items.some(x => x.id === KV.lastRemoved.id)) K.items.push(KV.lastRemoved); KV.lastRemoved = null; save(); try{ render(); }catch(e){} KV.msg = 'Restored.'; ktPaint(); return; }
+      // a recipe opens as its Metadata Card, with every property of the Recipe class
+      if(t.dataset.ktEdit){ itDlg.addEventListener('close', () => ktPaint(), {once: true}); openItem(t.dataset.ktEdit); }
     });
   }
-  registerModule('cooking', {mount: host => { syncRecipeXp(); host.innerHTML = '<section class="kt-wrap" id="profKitchen" aria-label="Kitchen"></section>'; mountKitchen(host.firstChild); }});
+  registerModule('cooking', {mount: host => { host.innerHTML = '<section class="kt-wrap" id="profKitchen" aria-label="Kitchen"></section>'; mountKitchen(host.firstChild); }, refresh: () => ktPaint()});

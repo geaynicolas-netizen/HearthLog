@@ -4,6 +4,7 @@
   //   module.json  what it is: key, name, focus, system, the class it counts ("class") and, for professions saved before
   //                modules existed, the old profession names it stands for ("match")
   //   module.js    its page: it calls registerModule(key, {mount(host, profession)}) and draws itself into host
+  //                (optional: refresh(), called when the objects change, so the page can redraw)
   // index.html reads every module.json into MODULE_INFO before the code starts.
   // System modules (Contacts, Documentation) are needed by the base app: every profile has them and they cannot be removed.
   const MOD_PARTS = {};

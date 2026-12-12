@@ -207,7 +207,7 @@
         db.doc('structure/' + key).onSnapshot(sn => {
           const d = snapData(sn);
           if(d){ applyShared(key, d.list); }
-          else if(first && SH.role === 'admin'){ SH.gotS = SH.gotS || {}; SH.gotS[key] = true; dbPush(key, key === 'objtypes' ? OBJ_TYPES : key === 'classes' ? CLASSES : key === 'valuelists' ? VLISTS : key === 'workflows' ? WFLOWS : key === 'nacls' ? NACLS : key === 'dbicons' ? DBICONS : META, true); }
+          else if(first && SH.role === 'admin'){ SH.gotS = SH.gotS || {}; SH.gotS[key] = true; dbPush(key, key === 'objtypes' ? OBJ_TYPES : key === 'classes' ? CLASSES : key === 'valuelists' ? VLISTS : key === 'workflows' ? WFLOWS : key === 'nacls' ? NACLS : key === 'dbicons' ? DBICONS : META, true); ensureNoteStructure(); }
           first = false;
         }, () => { SH.status = 'Could not read the shared database.'; sharedPaintAccess(); });
       }catch(e){}
