@@ -7,12 +7,13 @@
     viewer: ['Viewer', 'You can read everything but not change it.']
   };
   function lockDlg(dlg){
-    const lock = SH.role !== 'admin';
+    const lock = !canStruct();
     dlg.querySelectorAll('input,select,textarea').forEach(e => { e.disabled = lock; });
     let n = dlg.querySelector('.lock-note');
     if(lock){
       if(!n){ n = document.createElement('p'); n.className = 'dlg-hint lock-note'; const f = dlg.querySelector('form'); (f || dlg).insertBefore(n, (f || dlg).firstChild); }
-      n.textContent = 'You can look but not change this. Your role is ' + SH.role + (SH.isOwner ? '' : ', and only admins can change object types, classes and properties') + '. See Settings, Access.';
+      n.textContent = SH.role === 'admin' ? 'You can look but not change this: object types, classes and properties are the same for every household and are changed by Hearthlog\'s system admin.'
+        : 'You can look but not change this. Your role is ' + SH.role + (SH.isOwner ? '' : ', and only admins can change object types, classes and properties') + '. See Settings, Access.';
     } else if(n) n.remove();
   }
   function sharedPaintAccess(){
@@ -97,7 +98,7 @@
       else if(key === 'valuelists'){ VLISTS = list; saveVL(); try{ memFromItems(); renderMembers(); }catch(e){} }
       else if(key === 'workflows'){ WFLOWS = list.length ? list : WFLOWS; saveWF(); if(ensureClassWf()) saveClasses(); }
       else if(key === 'properties'){ let added = renameShow(list); if(!list.some(f => f.id === GID.prop.relatedTo)){ added = true; list = list.concat([{...REL_PROP}]); } if(!list.some(f => f.id === GID.prop.birthday)){ added = true; list = list.concat([{...BDAY_PROP}]); } FAM_PROPS.forEach(fp => { if(!list.some(f => f.id === fp.id)){ added = true; list = list.concat([{...fp}]); } }); META = list;
-        saveMeta(); if(added && SH.role === 'admin' && SH.db) setTimeout(() => dbPush('properties', META), 0); }
+        saveMeta(); if(added && canStruct() && SH.db) setTimeout(() => dbPush('properties', META), 0); }
     }finally{ SH.applying = false; }
     SH.gotS = SH.gotS || {}; SH.gotS[key] = true; ensureNoteStructure();
     try{ paintClasses(); paintMetaSettings(); paintValueLists(); paintWorkflows(); render(); }catch(e){}
@@ -193,7 +194,7 @@
   function applyRole(){
     const a = SH.assigned;
     SH.role = !SH.isOwner && RANK[a] !== undefined && RANK[a] < RANK[SH.realRole] ? a : SH.realRole;
-    document.body.classList.toggle('no-struct', SH.role !== 'admin');
+    document.body.classList.toggle('no-struct', !canStruct());
     document.body.classList.toggle('admin-ok', SH.role === 'admin');
     if(SH.role !== 'admin'){ const cur = document.querySelector('.cat[aria-pressed="true"]'); if(cur && cur.closest('#catAdmin')) showCat('character'); }
     sharedPaintAccess();
@@ -232,7 +233,7 @@
         db.doc('structure/' + key).onSnapshot(sn => {
           const d = snapData(sn);
           if(d){ applyShared(key, d.list); }
-          else if(first && SH.role === 'admin'){ SH.gotS = SH.gotS || {}; SH.gotS[key] = true; dbPush(key, key === 'objtypes' ? OBJ_TYPES : key === 'classes' ? CLASSES : key === 'valuelists' ? VLISTS : key === 'workflows' ? WFLOWS : key === 'nacls' ? NACLS : key === 'dbicons' ? DBICONS : META, true); ensureNoteStructure(); }
+          else if(first && canStruct()){ SH.gotS = SH.gotS || {}; SH.gotS[key] = true; dbPush(key, key === 'objtypes' ? OBJ_TYPES : key === 'classes' ? CLASSES : key === 'valuelists' ? VLISTS : key === 'workflows' ? WFLOWS : key === 'nacls' ? NACLS : key === 'dbicons' ? DBICONS : META, true); ensureNoteStructure(); }
           first = false;
         }, () => { SH.status = 'Could not read the shared database.'; sharedPaintAccess(); });
       }catch(e){}

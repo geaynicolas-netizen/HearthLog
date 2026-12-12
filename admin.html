@@ -28,6 +28,7 @@ h3{margin:14px 0 6px;font-family:var(--display);font-weight:500;font-size:.78rem
 .bar .grow{flex:1}
 button,.btn{font:inherit;min-height:40px;padding:7px 16px;border-radius:999px;border:1px solid rgba(60,90,75,.25);background:#fff;color:var(--ink);cursor:pointer;letter-spacing:.04em}
 button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}a.pri-link{background:var(--accent);border-color:var(--accent);color:#fff}
 button:disabled{opacity:.55;cursor:default}
 input[type=text],input[type=search]{font:inherit;min-height:40px;padding:7px 14px;border-radius:999px;border:1px solid rgba(60,90,75,.25);background:#fff;color:var(--ink);min-width:0}
 .muted{color:var(--muted)}
@@ -72,6 +73,13 @@ dialog h2{margin-bottom:8px}
     </div>
     <p class="muted small" style="margin:10px 0 0">You see each household, its people and its modules. What a household keeps inside Hearthlog (objects, notes, calendar) stays private to it.</p>
     <div class="msg" id="topMsg"></div>
+  </section>
+  <section class="card db-card">
+    <div class="bar">
+      <div class="grow"><h2 style="margin:0">Database</h2>
+        <p class="muted small" style="margin:4px 0 0">Object types, classes, properties, value lists, workflows and NACLs. They are the same for every household, and only system admins change them. No household's objects are shown there.</p></div>
+      <a class="btn pri-link" href="index.html?structure">Open Database</a>
+    </div>
   </section>
   <div id="list"></div>
 </main>

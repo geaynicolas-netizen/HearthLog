@@ -23,3 +23,24 @@
     document.querySelectorAll('.cats .cat').forEach(c => c.addEventListener('click', () => setTimeout(sync, 0)));
     sync();
   })();
+  // ---------- the shared structure ----------
+  // Once the structure is shared by every household (window.HEARTHLOG_STRUCT_EDIT false), households do not see
+  // Database: it is changed on the system admin page, which opens this app as index.html?structure ("structure mode"),
+  // showing only Settings, Database (with no objects: the system admin sees none).
+  (function structureScope(){
+    if(window.HEARTHLOG_STRUCT_EDIT === false){
+      document.querySelectorAll('.cat[data-cat="database"], .cat-sub[data-sub-cat="database"]').forEach(x => { x.hidden = true; });
+    }
+    if(!window.HEARTHLOG_STRUCTURE) return;
+    document.body.classList.add('struct-mode');
+    document.querySelectorAll('.cat[data-cat]:not([data-cat="database"])').forEach(x => { x.hidden = true; });
+    document.body.insertAdjacentHTML('afterbegin', '<div class="struct-bar" role="note"><span><strong>Shared structure.</strong> Every household uses these object types, classes, properties, value lists and workflows.</span><a class="nb" href="admin.html">Back to the admin page</a></div>');
+    const st = document.createElement('style');
+    st.textContent = 'body.struct-mode .menu,body.struct-mode .cat-group-title,body.struct-mode .cat-sub:not([data-sub-cat="database"]){display:none !important}'
+      + 'body.struct-mode .cat[hidden]{display:none !important}'
+      + '.struct-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:12px auto 0;max-width:1100px;padding:12px 18px;border-radius:18px;background:rgba(232,242,228,.92);border:1px solid rgba(60,90,75,.22);color:#3d5446;box-shadow:0 4px 14px rgba(40,70,55,.08)}'
+      + '.struct-bar .nb{min-height:40px;display:inline-flex;align-items:center;text-decoration:none}';
+    document.head.appendChild(st);
+    const go = () => { const t = document.querySelector('[data-tab="settings"]'); if(t) t.click(); const d = document.querySelector('.cat[data-cat="database"]'); if(d) d.click(); };
+    setTimeout(go, 0);   // after every part of the app has started
+  })();

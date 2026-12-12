@@ -183,7 +183,6 @@
     const b = document.getElementById('pDelete'), msg = document.getElementById('pDelMsg'), p = pEditId && P.find(x => x.id === pEditId); if(!p) return;
     if(!b.dataset.armed){ b.dataset.armed = '1'; b.textContent = 'Yes, delete'; msg.hidden = false; msg.textContent = `Delete the profession "${p.name}"? Its page and skill progress are removed. Objects stay in the database. Click "Yes, delete" to confirm.`; return; }
     P = P.filter(x => x.id !== p.id);
-    let cch = false; CLASSES.forEach(k => { if(k.module === p.id){ delete k.module; delete k.moduleName; cch = true; } }); if(cch) saveClasses();
     if(profOpenId === p.id) profOpenId = null;
     saveP(); pDlg.close();
     try{ paintProfDetail(); }catch(e){} try{ renderProf(); }catch(e){} try{ paintClasses(); paintDb(); }catch(e){}

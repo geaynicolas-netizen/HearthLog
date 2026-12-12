@@ -433,6 +433,7 @@
             <button class="cat" type="button" aria-pressed="false" data-cat="assets">Page Assets</button>
             <button class="cat" type="button" aria-pressed="false" data-cat="metadata" hidden>Metadata</button>
             <button class="cat" type="button" aria-pressed="false" data-cat="database">Database</button>
+            <button class="cat" type="button" aria-pressed="false" data-cat="objects">All objects</button>
             <button class="cat" type="button" aria-pressed="false" data-cat="backup">Backup</button>
             <button class="cat" type="button" aria-pressed="false" data-cat="access">Access</button>
           </div>
@@ -470,7 +471,6 @@
               <button class="db-tab" type="button" role="tab" aria-selected="false" data-db-tab="wf">Workflows</button>
               <button class="db-tab" type="button" role="tab" aria-selected="false" data-db-tab="mod">Modules</button>
               <button class="db-tab" type="button" role="tab" aria-selected="false" data-db-tab="nacl">NACLs</button>
-              <button class="db-tab" type="button" role="tab" aria-selected="false" data-db-tab="objects">All objects</button>
             </div>
             <div class="db-sec" id="dbSecStructure">
               <div class="db-split db-one">
@@ -510,8 +510,12 @@
               <p class="row-hint" style="margin:4px 0 8px">Pick a NACL on a class in Structure. Admins can always see and change everything. These rules are applied by the app, not by the database itself.</p>
               <div id="dbNacls"></div>
             </div>
-            <div class="db-sec" id="dbSecObjects" hidden>
-              <div class="sec-head"><h4 class="icon-group-title" style="margin:0">All objects</h4><button class="db-rm" type="button" id="dbPurge" style="font-size:.85em;padding:5px 14px">Purge all objects</button></div>
+          </section>
+
+          <section class="pane" id="cat-objects">
+            <h3 class="pane-title">All objects</h3>
+            <div class="db-sec" id="dbSecObjects">
+              <div class="sec-head"><p class="row-hint" style="margin:0">Every object in your household. Tap one to open it.</p><button class="db-rm" type="button" id="dbPurge" style="font-size:.85em;padding:5px 14px">Purge all objects</button></div>
               <div id="dbStats" class="db-stats"></div>
               <div class="db-filter">
                 <input class="txt" id="dbQ" type="search" placeholder="Search name or ID" aria-label="Search objects">

@@ -176,7 +176,7 @@
   let profsRef = () => [];
   const classById = id => CLASSES.find(k => k.id === id);
   // the category an item is shown in: its class's category when the class has one, otherwise its own
-  const effCat = i => (i.cls && (classById(i.cls) || {}).cat) || i.category;
+  const effCat = i => (i.cls && clsCat(classById(i.cls))) || i.category;
   // objects the Knowledge page leaves out (they are managed elsewhere): Periodic Tasks live in Journey
   const kHidden = i => i.cls === GID.cls.ptask || i.cls === GID.cls.todo;
   function objectsOfClass(id){
@@ -189,7 +189,7 @@
   }
   function objectsIn(c){
     const own = K.items.filter(i => effCat(i) === c.id && !kHidden(i));
-    const ext = CLASSES.filter(k => k.cat === c.id).flatMap(k => objectsOfClass(k.id).filter(o => !o.item)
+    const ext = CLASSES.filter(k => clsCat(k) === c.id).flatMap(k => objectsOfClass(k.id).filter(o => !o.item)
       .map((o, n) => ({id: 'ext-' + k.id + '-' + n, name: o.name, category: c.id, meta: {}, external: true, src: o.src})));
     return own.concat(ext).sort(byName);
   }

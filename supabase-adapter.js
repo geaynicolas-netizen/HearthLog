@@ -180,6 +180,13 @@
   // ---------- start: client, session, member row ----------
   // Once supabase/households.sql has run, every account belongs to one household (HH, its id) and sees only its data.
   let HH = null;
+  // Once supabase/shared-structure.sql has run, the structure (object types, classes, properties ...) is one shared
+  // set for every household, kept under this fixed id; only system admins change it (admin.html -> Database,
+  // which opens index.html?structure: "structure mode", where nothing but the structure is read or written).
+  const SHARED = '00000000-0000-4000-8000-000000000000';
+  let SS = false;
+  const STRUCT_MODE = !!window.HEARTHLOG_STRUCTURE;
+  const ownerOf = path => path.startsWith('structure/') && SS ? SHARED : HH;
   let hhOn = null;   // promise: has households.sql run?
   const isHouseholds = sb => hhOn || (hhOn = sb.from('households').select('id').limit(1).then(({error}) => !error, () => false));
   // The app keeps copies of the structure and of each person's own data in this browser (keys hearthbook-...).
@@ -204,14 +211,29 @@
       if(!session) session = await signIn(sb);
       const user = session.user;
       const sysAdmin = async () => { const {data} = await sb.from('system_admins').select('user_id').eq('user_id', user.id).maybeSingle(); return !!data; };
-      // admin.html (window.HEARTHLOG_ADMIN): only system admins get past the sign-in; no household is needed
-      if(window.HEARTHLOG_ADMIN){
+      // admin.html (window.HEARTHLOG_ADMIN) and structure mode: only system admins get past the sign-in; no household is needed
+      if(window.HEARTHLOG_ADMIN || STRUCT_MODE){
         if(!(await isHouseholds(sb)) || !(await sysAdmin())){
           await bodyReady();
           veil(`<h1 id="sb-h">System admins only</h1><p>You are signed in as <strong>${esc(user.email || '')}</strong>. This page is for Hearthlog's system admins.</p>
             <div class="row"><a href="./" style="align-self:center;color:#33704f">Open Hearthlog</a><button type="button" id="sb-out">Sign out</button></div>`);
           document.getElementById('sb-out').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
           return new Promise(() => {});
+        }
+        if(STRUCT_MODE){
+          SS = !(await sb.from('households').select('shared_structure').limit(1)).error;
+          if(!SS){
+            await bodyReady();
+            veil(`<h1 id="sb-h">One more step</h1><p>Run <strong>supabase/shared-structure.sql</strong> once in Supabase's SQL Editor, then open this page again.</p>
+              <div class="row"><a href="admin.html" style="align-self:center;color:#33704f">Back to the admin page</a></div>`);
+            return new Promise(() => {});
+          }
+          window.HEARTHLOG_STRUCT_EDIT = true;
+          // copies a household account left in this browser must not mix in (and this mode's must not mix into theirs)
+          if(forgetOtherAccount(user.id, false)){ location.reload(); return new Promise(() => {}); }
+          unveil();
+          sb.auth.onAuthStateChange(ev => { if(ev === 'SIGNED_OUT') location.reload(); });
+          return {sb, user, me: {user_id: user.id, role: 'admin', name: ''}};
         }
         unveil();
         sb.auth.onAuthStateChange(ev => { if(ev === 'SIGNED_OUT') location.reload(); });
@@ -240,6 +262,9 @@
           sb.from('household_modules').select('module').eq('household_id', HH),
           sb.from('system_admins').select('user_id').eq('user_id', user.id).maybeSingle()]);
         window.HEARTHLOG_HOUSEHOLD = {id: HH, name: (h && h.name) || '', code: (h && h.join_code) || '', modules: (mods || []).map(m => m.module), systemAdmin: !!sa};
+        // the shared structure: households use it, nobody here changes it
+        SS = !(await sb.from('households').select('shared_structure').eq('id', HH).maybeSingle()).error;
+        window.HEARTHLOG_STRUCT_EDIT = !SS;
         unveil();
         sb.auth.onAuthStateChange(ev => { if(ev === 'SIGNED_OUT') location.reload(); });
         return {sb, user, me};
@@ -284,12 +309,12 @@
   }
   const P2 = new Map();   // path -> {ready, exists, extra, parts: {name: Map(key -> {sort, data, c})}, shown}
   const rowKey = r => (r.grp || '') + '\u0001' + r.id;
-  async function p2Fetch(sb, table, collection){
+  async function p2Fetch(sb, table, collection, hid){
     const out = [];
     for(let from = 0; ; from += 1000){
       let q = sb.from(table).select(table === 'objects' ? 'grp,id,sort,data' : 'id,sort,data').order('sort').range(from, from + 999);
       if(collection) q = q.eq('collection', collection);
-      if(HH) q = q.eq('household_id', HH);
+      if(hid) q = q.eq('household_id', hid);
       const {data, error} = await q; if(error) throw error;
       out.push(...data); if(data.length < 1000) return out;
     }
@@ -300,9 +325,10 @@
     st = {exists: false, extra: {}, parts: null, shown: null};
     P2.set(path, st);
     st.ready = (async () => {
-      let cq = sb.from('collections').select('extra').eq('path', path); if(HH) cq = cq.eq('household_id', HH);
+      const hid = ownerOf(path);
+      let cq = sb.from('collections').select('extra').eq('path', path); if(hid) cq = cq.eq('household_id', hid);
       const [{data: col, error}, ...rows] = await Promise.all([cq.maybeSingle()]
-        .concat(p2Parts(path).map(([, t, c]) => p2Fetch(sb, t, c))));
+        .concat(p2Parts(path).map(([, t, c]) => p2Fetch(sb, t, c, hid))));
       if(error) throw error;
       const parts = {}; p2Parts(path).forEach(([name], i) => { const m = new Map(); rows[i].forEach(r => m.set(rowKey(r), {sort: r.sort, data: r.data, c: canon(r.data)})); parts[name] = m; }); st.parts = parts;
       st.exists = !!col || Object.values(st.parts).some(m => m.size > 0); st.extra = (col && col.extra) || {};
@@ -334,7 +360,7 @@
     return {parts: {rows}, extra: null};
   }
   async function p2Write(sb, path, value){
-    const st = await p2Load(sb, path);
+    const st = await p2Load(sb, path), HO = ownerOf(path);
     const {parts, extra} = p2Split(path, value), undo = [];
     const jobs = [];
     for(const [name, table, collection] of p2Parts(path)){
@@ -343,19 +369,19 @@
         if(next.has(key)) return;   // the same entry twice in a list: keep the first
         const c = canon(data); next.set(key, {sort, data, c});
         const b = base.get(key);
-        if(!b || b.c !== c || b.sort !== sort) ups.push(Object.assign(HH ? {household_id: HH} : {}, collection ? {collection, grp, id, sort, data} : {id, sort, data}));
+        if(!b || b.c !== c || b.sort !== sort) ups.push(Object.assign(HO ? {household_id: HO} : {}, collection ? {collection, grp, id, sort, data} : {id, sort, data}));
       });
       base.forEach((b, key) => { if(!next.has(key)) dels.push(key); });
       // what this device knows of the database changes now; it is put back if the write fails
       undo.push([base, new Map(base)]);
       next.forEach((r, key) => base.set(key, r)); dels.forEach(key => base.delete(key));
-      const key = (HH ? 'household_id,' : '') + (collection ? 'collection,grp,id' : 'id');
+      const key = (HO ? 'household_id,' : '') + (collection ? 'collection,grp,id' : 'id');
       for(let i = 0; i < ups.length; i += 100) jobs.push(() => sb.from(table).upsert(ups.slice(i, i + 100), {onConflict: key}));
       const byGrp = {}; dels.forEach(key => { const [grp, id] = key.split('\u0001'); (byGrp[grp] = byGrp[grp] || []).push(id); });
-      Object.entries(byGrp).forEach(([grp, ids]) => { for(let i = 0; i < ids.length; i += 100){ let q = sb.from(table).delete().in('id', ids.slice(i, i + 100)); if(collection) q = q.eq('collection', collection).eq('grp', grp); if(HH) q = q.eq('household_id', HH); jobs.push(() => q); } });
+      Object.entries(byGrp).forEach(([grp, ids]) => { for(let i = 0; i < ids.length; i += 100){ let q = sb.from(table).delete().in('id', ids.slice(i, i + 100)); if(collection) q = q.eq('collection', collection).eq('grp', grp); if(HO) q = q.eq('household_id', HO); jobs.push(() => q); } });
     }
     const oldExtra = st.extra, newExtra = extra || {};
-    if(!st.exists || canon(oldExtra) !== canon(newExtra)) jobs.push(() => sb.from('collections').upsert(Object.assign(HH ? {household_id: HH} : {}, {path, extra: newExtra}), {onConflict: HH ? 'household_id,path' : 'path'}));
+    if(!st.exists || canon(oldExtra) !== canon(newExtra)) jobs.push(() => sb.from('collections').upsert(Object.assign(HO ? {household_id: HO} : {}, {path, extra: newExtra}), {onConflict: HO ? 'household_id,path' : 'path'}));
     st.extra = newExtra; st.exists = true;
     st.shown = canon(p2Shape(path, st));
     try{
@@ -386,8 +412,10 @@
       p2Channel.on('postgres_changes', {event: '*', schema: 'public', table}, async p => {
         const row = p.new && Object.keys(p.new).length ? p.new : null, old = p.old || {};
         const r = row || old;
-        if(HH && r.household_id && r.household_id !== HH) return;   // another household's row
         const path = table === 'collections' ? r.path : TABLE_STRUCT[table] ? 'structure/' + TABLE_STRUCT[table] : table === 'categories' ? 'objects/knowledge' : 'objects/' + r.collection;
+        if(!path) return;
+        const hid = ownerOf(path);
+        if(hid && r.household_id && r.household_id !== hid) return;   // another household's row (or a household's old structure copy)
         const st = P2.get(path); if(!st || !st.parts) return;   // not loaded on this device: nothing to update
         if(table === 'collections'){ if(row){ st.exists = true; st.extra = row.extra || {}; } p2Deliver(path); return; }
         const name = table === 'categories' ? 'cats' : table === 'objects' && r.collection === 'knowledge' ? 'items' : 'rows';
@@ -395,7 +423,7 @@
         if(p.eventType === 'DELETE'){ st.parts[name].delete(key); p2Deliver(path); return; }
         let data = row.data, sort = row.sort;
         if(data === undefined){   // very large rows arrive without their contents: read the row
-          let q = sb.from(table).select('sort,data').eq('id', row.id); if(table === 'objects') q = q.eq('collection', row.collection).eq('grp', row.grp || ''); if(HH) q = q.eq('household_id', HH);
+          let q = sb.from(table).select('sort,data').eq('id', row.id); if(table === 'objects') q = q.eq('collection', row.collection).eq('grp', row.grp || ''); if(hid) q = q.eq('household_id', hid);
           const {data: one} = await q.maybeSingle(); if(!one) return; data = one.data; sort = one.sort;
         }
         st.parts[name].set(key, {sort, data, c: canon(data)});
@@ -410,6 +438,7 @@
   const assets = {
     async upload(file){
       const {sb} = await start();
+      if(STRUCT_MODE) throw new Error('No files in structure mode.');
       const name = String(file.name || 'file').replace(/[^A-Za-z0-9._-]+/g, '_').slice(-120) || 'file';
       const path = (HH ? HH + '/' : '') + crypto.randomUUID() + '/' + name;
       const {error} = await sb.storage.from('files').upload(path, file, {contentType: file.type || 'application/octet-stream', upsert: false});
@@ -443,6 +472,7 @@
     return {
       async get(){
         const {sb} = await start();
+        if(STRUCT_MODE && p2Kind(path) !== 'struct') return snap(false, null);   // structure mode reads nothing else
         if(p2Kind(path) && await isPhase2(sb)){ const st = await p2Load(sb, path); return snap(st.exists, st.exists ? p2Value(path, st) : null); }
         if(roleId){ const {data} = await sb.from('members').select('role').eq('user_id', roleId).maybeSingle(); return snap(!!data, data ? {role: roleOf(data)} : null); }
         const {data, error} = await sb.from('docs').select('data').eq('path', path).maybeSingle();
@@ -451,6 +481,7 @@
       },
       async set(value){
         const {sb} = await start();
+        if(STRUCT_MODE && p2Kind(path) !== 'struct') return;   // and writes nothing else
         if(p2Kind(path) && await isPhase2(sb)) return p2Write(sb, path, value);
         if(roleId){
           const role = value && value.role ? value.role : 'pending';
@@ -465,6 +496,7 @@
         (async () => {
           try{
             const {sb} = await start();
+            if(STRUCT_MODE && p2Kind(path) !== 'struct'){ if(alive) cb(snap(false, null)); return; }
             if(roleId){
               const first = await this.get(); if(alive) cb(first);
               sb.channel('role-' + roleId).on('postgres_changes', {event: '*', schema: 'public', table: 'members', filter: 'user_id=eq.' + roleId},
@@ -490,6 +522,7 @@
     async can(what){ const {me} = await start(); return what === 'data.write' ? (me.role === 'admin' || me.role === 'editor') : true; },
     async profiles(ids){
       const {sb} = await start(); const out = {};
+      if(STRUCT_MODE) return out;
       let q = sb.from('members').select('user_id,name').in('user_id', ids || []); if(HH) q = q.eq('household_id', HH);
       const {data} = await q;
       (data || []).forEach(m => { out[m.user_id] = {name: m.name}; });
@@ -497,6 +530,7 @@
     },
     async search(){
       const {sb} = await start();
+      if(STRUCT_MODE) return [];
       let q = sb.from('members').select('user_id,name,role').order('name'); if(HH) q = q.eq('household_id', HH);
       const {data} = await q;
       return (data || []).map(m => ({id: m.user_id, name: m.name + (m.role === 'pending' ? ' (waiting for access)' : '')}));
@@ -600,8 +634,8 @@
       if(name === 'db'){ await start(); return db; }
       if(name === 'user'){ await start(); return userApi; }
       if(name === 'downloads') return downloads;
-      if(name === 'gcal'){ await start(); return gcal; }
-      if(name === 'assets'){ const {sb} = await start(); return await isPhase2(sb) ? assets : null; }
+      if(name === 'gcal'){ await start(); return STRUCT_MODE ? null : gcal; }
+      if(name === 'assets'){ const {sb} = await start(); if(STRUCT_MODE) return null; return await isPhase2(sb) ? assets : null; }
       return null;
     }
   };

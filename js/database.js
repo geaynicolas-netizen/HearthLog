@@ -7,11 +7,15 @@
       if(SH.role === 'admin' || !SH.db) return true;
       const k = CLASSES.find(x => x.id === (it && it.cls)); const n = k && k.nacl ? NACLS.find(x => x.id === k.nacl) : null; if(!n) return true;
       const me = meMember(), role = SH.role;
-      return (n.entries || []).some(e => e[op] && (e.who === 'everyone' || e.who === 'role:' + role || (me && e.who === 'mem:' + me.id)));
+      return (n.entries || []).some(e => e[op] && (e.who === 'everyone' || e.who === 'role:' + role || (me && window.HEARTHLOG_STRUCT_EDIT !== false && e.who === 'mem:' + me.id)));
     }catch(e){ return true; }
   }
-  const naclPrincipals = () => [['everyone', 'Everyone'], ['role:admin', 'Admins'], ['role:editor', 'Editors'], ['role:viewer', 'Viewers']].concat((typeof MEM !== 'undefined' ? MEM : []).map(m => ['mem:' + m.id, memTitle ? memTitle(m) : m.name]));
+  // once the structure is shared, a NACL names roles only (people differ in every household)
+  const naclPrincipals = () => [['everyone', 'Everyone'], ['role:admin', 'Admins'], ['role:editor', 'Editors'], ['role:viewer', 'Viewers']].concat((typeof MEM !== 'undefined' && window.HEARTHLOG_STRUCT_EDIT !== false ? MEM : []).map(m => ['mem:' + m.id, memTitle ? memTitle(m) : m.name]));
   let dbTab = 'structure', dbPick = null, dbEdit = null;
+  // structure mode (index.html?structure, the system admin's shared structure editor): there are no household
+  // categories or professions here, so a class's category is left as it is
+  const STRUCT_ONLY = !!window.HEARTHLOG_STRUCTURE;
   function paintDb(){
     const box = document.getElementById('dbTree'); if(!box) return;
     // palette
@@ -161,15 +165,16 @@
       + (list.length ? list.map(i => `<button type="button" class="dc-row" role="row" data-db-open="${esc(i.id)}"><span><strong>${esc(i.name || 'Untitled')}</strong></span><span>${esc((otOf(i) || {}).name || '')}</span><span>${clsOf(i) ? esc(clsOf(i).name) : '<span class="muted">No class</span>'}</span><span>${esc(i.created || '')}</span><span>${esc(who(i))}</span><span class="dc-id" title="GUID: ${esc(i.id)}">${esc(numTag(i.num))}</span></button>`).join('') : '<p class="row-hint">No objects match.</p>') + '</div>'
       + `<p class="row-hint">${list.length} of ${K.items.length} objects shown.</p>`;
   }
-  // Modules: each profession is a module; a class can belong to one
-  const modList = () => { try{ return (P || []).filter(p => p && p.id).map(p => ({id: p.id, name: p.name || 'Untitled', p})); }catch(e){ return []; } };
+  // Modules: a class can belong to one. The module is the same in every household (its key: cooking, fishing ...);
+  // the household's profession that shows it, if any, is used for the icon and the Open button.
+  const modList = () => { try{ return MODULE_INFO.slice().sort((a, b) => (b.system ? 1 : 0) - (a.system ? 1 : 0) || a.name.localeCompare(b.name)).map(m => ({id: m.key, name: m.name, p: profOfModule(m.key)})); }catch(e){ return []; } };
   function paintModList(){
     const box = document.getElementById('dbModList'); if(!box) return;
     const mods = modList();
     const row = (icon, name, cls, openId) => { const n = K.items.filter(i => cls.some(k => k.id === i.cls)).length; return `<div class="dc-row" role="row"><span class="db-modname">${icon}<strong>${esc(name)}</strong></span><span>${cls.length ? cls.map(k => `<span class="db-pc">${esc(k.name)}</span>`).join(' ') : '<span class="muted small">No classes</span>'}</span><span>${n} ${n === 1 ? 'object' : 'objects'}</span><span>${openId ? `<button class="dbt-a" type="button" data-db-openmod="${esc(openId)}">Open</button>` : ''}</span></div>`; };
     const loose = CLASSES.filter(k => !k.module || !mods.some(m => m.id === k.module));
     box.innerHTML = '<div class="dc-list db-plist db-mlist" role="table" aria-label="Modules"><div class="dc-row dc-head" role="row"><span>Module</span><span>Classes</span><span>Objects</span><span></span></div>'
-      + mods.map(m => { let ic = ''; try{ ic = `<span class="dbt-ico">${profSvg(m.p)}</span>`; }catch(e){} return row(ic, m.name, CLASSES.filter(k => k.module === m.id), m.id); }).join('')
+      + mods.map(m => { let ic = ''; try{ if(m.p) ic = `<span class="dbt-ico">${profSvg(m.p)}</span>`; }catch(e){} return row(ic || '<span class="dbt-ico"></span>', m.name, CLASSES.filter(k => k.module === m.id), m.p && !STRUCT_ONLY ? m.p.id : ''); }).join('')
       + (loose.length ? row('<span class="dbt-ico"></span>', 'No module', loose, '') : '') + '</div>';
   }
   document.getElementById('dbModList').addEventListener('click', e => { const b = e.target.closest('[data-db-openmod]'); if(!b) return; document.querySelector('[data-tab="professions"]').click(); profOpenId = b.dataset.dbOpenmod; renderProf(); window.scrollTo(0, 0); });
@@ -197,8 +202,8 @@
     box.innerHTML = OBJ_TYPES.map(o => { const cls = CLASSES.filter(k => k.ot === o.id); return cls.length ? `<div class="db-tg-ot"><span class="dbt-ico">${DB_ICO.ot}</span><strong>${esc(o.name)}</strong></div>` + cls.map(k => `<div class="db-tgt db-cls${dbPick ? ' droppable' : ''}" data-db-cls="${esc(k.id)}" role="button" tabindex="0"><span class="dbt-ico">${DB_ICO.cls}</span>${esc(k.name)}<span class="muted small" style="margin-left:auto">${propsOf(k.id).length}</span></div>`).join('') : ''; }).join('') || '<p class="row-hint">No classes yet.</p>';
   }
   function paintPropList(){
-    try{ if(SH.role === 'admin' && META.some(f => f.hidden)){ META.filter(f => f.hidden).forEach(f => { CLASSES.filter(k => onClass(f, k.id)).forEach(k => { k.hide = [...new Set((k.hide || []).concat([f.id]))]; }); delete f.hidden; }); saveClasses(); saveMeta(); } }catch(e){}
-    try{ if(SH.role === 'admin' && META.some(f => f.icon)){ META.forEach(f => { delete f.icon; }); saveMeta(); } if(SH.role === 'admin' && CLASSES.some(k => k.icon)){ CLASSES.forEach(k => { delete k.icon; }); saveClasses(); } if(SH.role === 'admin' && OBJ_TYPES.some(o => o.icon)){ OBJ_TYPES.forEach(o => { delete o.icon; }); saveObjTypes(); } }catch(e){}
+    try{ if(canStruct() && META.some(f => f.hidden)){ META.filter(f => f.hidden).forEach(f => { CLASSES.filter(k => onClass(f, k.id)).forEach(k => { k.hide = [...new Set((k.hide || []).concat([f.id]))]; }); delete f.hidden; }); saveClasses(); saveMeta(); } }catch(e){}
+    try{ if(canStruct() && META.some(f => f.icon)){ META.forEach(f => { delete f.icon; }); saveMeta(); } if(canStruct() && CLASSES.some(k => k.icon)){ CLASSES.forEach(k => { delete k.icon; }); saveClasses(); } if(SH.role === 'admin' && OBJ_TYPES.some(o => o.icon)){ OBJ_TYPES.forEach(o => { delete o.icon; }); saveObjTypes(); } }catch(e){}
     paintTargets();
     const box = document.getElementById('dbPropList'); if(!box) return;
     const q = (document.getElementById('dbPQ').value || '').trim().toLowerCase();
@@ -269,10 +274,12 @@
   document.querySelectorAll('[data-db-tab]').forEach(b => b.addEventListener('click', () => {
     dbTab = b.dataset.dbTab;
     document.querySelectorAll('[data-db-tab]').forEach(x => x.setAttribute('aria-selected', String(x === b)));
-    document.getElementById('dbSecStructure').hidden = dbTab !== 'structure'; document.getElementById('dbSecNacl').hidden = dbTab !== 'nacl'; document.getElementById('dbSecProps').hidden = dbTab !== 'props'; document.getElementById('dbSecCls').hidden = dbTab !== 'cls'; document.getElementById('dbSecMod').hidden = dbTab !== 'mod'; document.getElementById('dbSecVl').hidden = dbTab !== 'vl'; document.getElementById('dbSecWf').hidden = dbTab !== 'wf'; if(dbTab === 'vl') try{ paintValueLists(); }catch(e){} if(dbTab === 'wf') try{ paintWorkflows(); }catch(e){} document.getElementById('dbSecObjects').hidden = dbTab !== 'objects';
+    document.getElementById('dbSecStructure').hidden = dbTab !== 'structure'; document.getElementById('dbSecNacl').hidden = dbTab !== 'nacl'; document.getElementById('dbSecProps').hidden = dbTab !== 'props'; document.getElementById('dbSecCls').hidden = dbTab !== 'cls'; document.getElementById('dbSecMod').hidden = dbTab !== 'mod'; document.getElementById('dbSecVl').hidden = dbTab !== 'vl'; document.getElementById('dbSecWf').hidden = dbTab !== 'wf'; if(dbTab === 'vl') try{ paintValueLists(); }catch(e){} if(dbTab === 'wf') try{ paintWorkflows(); }catch(e){}
     paintDb();
   }));
   ['dbQ', 'dbFOt', 'dbFCls'].forEach(id => document.getElementById(id).addEventListener(id === 'dbQ' ? 'input' : 'change', paintObjects));
+  // All objects is its own Settings item (household admins); the structure itself is shared and changed on the system admin page
+  document.getElementById('cat-objects').addEventListener('click', e => { const op = e.target.closest && e.target.closest('[data-db-open]'); if(op) openItem(op.dataset.dbOpen); });
   // drag and drop, with tap-to-assign for touch screens
   const dbPane = document.getElementById('cat-database');
   dbPane.addEventListener('dragstart', e => { const c = e.target.closest && e.target.closest('[data-db-drag],[data-db-prop]'); if(!c) return; e.dataTransfer.setData('text/plain', c.dataset.dbDrag || c.dataset.dbProp); e.dataTransfer.effectAllowed = 'copy'; dbPane.classList.add('dragging'); });
@@ -338,7 +345,7 @@
       document.getElementById('dbGrp').value = x ? (x.group || '') : (grpId || ''); if(document.getElementById('dbGrp').value !== (x ? (x.group || '') : (grpId || ''))) document.getElementById('dbGrp').value = '';
     }
     document.getElementById('dbGrpWrap').hidden = true;
-    document.getElementById('dbModWrap').hidden = kind !== 'cls'; document.getElementById('dbWfWrap').hidden = kind !== 'cls'; document.getElementById('dbCatWrap').hidden = kind !== 'cls';
+    document.getElementById('dbModWrap').hidden = kind !== 'cls'; document.getElementById('dbWfWrap').hidden = kind !== 'cls'; document.getElementById('dbCatWrap').hidden = kind !== 'cls' || STRUCT_ONLY;
     if(kind === 'cls'){ let fc = []; try{ fc = flatCats(); }catch(e){} const cs = document.getElementById('dbCat'); cs.innerHTML = '<option value="">None (Unfiled)</option>' + fc.map(x => { const c = x.c || x.cat || x, d = x.depth || x.d || 0; return `<option value="${esc(c.id)}">${'\u00a0\u00a0'.repeat(d)}${esc(c.name)}</option>`; }).join(''); cs.value = x && x.cat && K.cats.some(c => c.id === x.cat) ? x.cat : ''; }
     document.getElementById('dbFilesWrap').hidden = kind !== 'ot';
     if(kind === 'ot'){ const on = otAllowsFiles(x || {}); document.getElementById('dbFilesYes').checked = on; document.getElementById('dbFilesNo').checked = !on; }
@@ -361,7 +368,7 @@
       const grp = document.getElementById('dbGrp').value, mod = document.getElementById('dbMod').value, modN = (modList().find(m => m.id === mod) || {}).name;
       const wf = document.getElementById('dbWf').value;
       const kcat = document.getElementById('dbCat').value;
-      const setMod = k => { if(wf) k.wf = wf; if(kcat){ k.cat = kcat; delete k.catNone; } else { delete k.cat; k.catNone = true; } if(mod){ k.module = mod; if(modN) k.moduleName = modN; } else { delete k.module; delete k.moduleName; } };
+      const setMod = k => { if(wf) k.wf = wf; if(STRUCT_ONLY){} else if(kcat){ k.cat = kcat; delete k.catNone; } else { delete k.cat; k.catNone = true; } if(mod){ k.module = mod; if(modN) k.moduleName = modN; } else { delete k.module; delete k.moduleName; } };
       if(dbEdit){ dbEdit.name = name; dbEdit.ot = ot; if(nacl) dbEdit.nacl = nacl; else delete dbEdit.nacl; if(grp) dbEdit.group = grp; else delete dbEdit.group; setMod(dbEdit); }
       else{ const k = {id: guid(), name, ot}; if(nacl) k.nacl = nacl; if(grp) k.group = grp; setMod(k); if(grp) dbOpen.add('grp:' + grp); dbOpen.add('ot:' + ot); dbOpenSave(); try{ const w = WFLOWS[0]; if(w && !k.wf) k.wf = w.id; }catch(err){} CLASSES.push(k); }
       saveClasses();
@@ -709,6 +716,7 @@
     document.getElementById('clsName').value = k ? k.name : '';
     document.getElementById('clsCat').innerHTML = '<option value="">Not shown in Knowledge</option>' + flatCats().map(({c, depth}) => `<option value="${c.id}">${' '.repeat(depth * 2)}${esc(c.name)}</option>`).join('');
     document.getElementById('clsCat').value = k && k.cat && K.cats.some(c => c.id === k.cat) ? k.cat : '';
+    document.getElementById('clsCat').closest('.field').hidden = STRUCT_ONLY;
     document.getElementById('clsOt').innerHTML = '<option value="">Choose an object type</option>' + OBJ_TYPES.map(o => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('');
     document.getElementById('clsOt').value = k && OBJ_TYPES.some(o => o.id === k.ot) ? k.ot : '';
     paintClsProps(k);
@@ -728,7 +736,7 @@
       e.stopPropagation();
       const k = CLASSES.find(x => x.id === nb.dataset.clsNew); if(!k) return;
       const it = {id: guid(), name: 'New ' + k.name.toLowerCase(), cls: k.id, meta: {}};
-      if(k.cat && K.cats.some(c => c.id === k.cat)){ it.category = k.cat; openCats.add(k.cat); }
+      if(clsCat(k)){ it.category = clsCat(k); openCats.add(clsCat(k)); }
       stampNew(it); it._new = {cat: null}; openItem(it.id, it);
       const nm = document.getElementById('itName'); nm.focus(); nm.select();
       return;
@@ -758,8 +766,8 @@
     const wf = document.getElementById('clsWf').value;
     if(!name || !ot || !wf){ err.textContent = !name ? 'Give the class a name.' : !ot ? 'Choose an object type for the class.' : 'Choose a workflow for the class.'; err.hidden = false; return; }
     let kid;
-    if(clsEditing){ kid = clsEditing.id; clsEditing.name = name; clsEditing.wf = wf; if(!clsEditing.ot) clsEditing.ot = ot; if(cat) clsEditing.cat = cat; else delete clsEditing.cat; }
-    else{ kid = guid(); CLASSES.push({id: kid, name, ot, wf, ...(cat ? {cat} : {})}); }
+    if(clsEditing){ kid = clsEditing.id; clsEditing.name = name; clsEditing.wf = wf; if(!clsEditing.ot) clsEditing.ot = ot; if(!STRUCT_ONLY){ if(cat) clsEditing.cat = cat; else delete clsEditing.cat; } }
+    else{ kid = guid(); CLASSES.push({id: kid, name, ot, wf, ...(cat && !STRUCT_ONLY ? {cat} : {})}); }
     // properties ticked here apply to this class
     const want = new Set([...document.querySelectorAll('#clsProps input:checked')].map(c => c.value));
     META.forEach(f => {

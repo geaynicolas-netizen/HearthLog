@@ -12,8 +12,11 @@
   // Shared version: object types, classes and properties live in the shared database. Role: admin, editor or viewer.
   var EV_VIEW = false, EV_MINE = null;
   var SH = {realRole: 'admin', isOwner: false, assigned: '', roles: {}, people: null, myId: '', personal: '', db: null, role: 'admin', applying: false, name: '', status: 'Local mode: the shared database is not available.'};
+  // may this person change the structure (object types, classes, properties ...)? Admins, unless the structure is
+  // shared by every household (window.HEARTHLOG_STRUCT_EDIT false): then only system admins, in structure mode
+  function canStruct(){ return SH.role === 'admin' && window.HEARTHLOG_STRUCT_EDIT !== false; }
   function dbPush(key, list, force){
-    if(!SH.db || SH.applying || SH.role !== 'admin') return;
+    if(!SH.db || SH.applying || !canStruct()) return;
     // never write a structure list before the shared copy has been read: an early write would replace what is saved with this browser's defaults
     if(!force && !(SH.gotS && SH.gotS[key])) return;
     try{ SH.db.doc('structure/' + key).set({list: JSON.parse(JSON.stringify(list)), t: Date.now()}).catch(() => { SH.status = 'Could not save to the shared database.'; sharedPaintAccess(); }); }catch(e){}
@@ -25,7 +28,7 @@
   // recipes are Recipe objects in knowledge too (supabase/recipes.sql moved the old list)
   const OB_NAMES = ['knowledge', 'fish', 'contacts', 'avatars', 'garage'];
   function obGet(name){
-    if(name === 'knowledge') return {cats: K.cats, items: K.items, ...(Number.isInteger(K.numSeq) ? {numSeq: K.numSeq} : {})};
+    if(name === 'knowledge') return {cats: K.cats, items: K.items, ...(Number.isInteger(K.numSeq) ? {numSeq: K.numSeq} : {}), ...(K.clsCats && Object.keys(K.clsCats).length ? {clsCats: K.clsCats} : {})};
     if(name === 'family') return MEM;
     if(name === 'avatars') return AVS;
     if(name === 'garage') return GAR;
@@ -33,7 +36,7 @@
   }
   function obSet(name, d){
     if(name === 'knowledge'){ K.cats = Array.isArray(d && d.cats) ? d.cats : []; K.items = Array.isArray(d && d.items) ? d.items : []; }
-    if(name === 'knowledge'){ K.numSeq = d && Number.isInteger(d.numSeq) ? d.numSeq : undefined; try{ modBaseline(); }catch(err){} try{ memFromItems(); }catch(err){} try{ famRoleFix(); }catch(err){} }
+    if(name === 'knowledge'){ K.numSeq = d && Number.isInteger(d.numSeq) ? d.numSeq : undefined; K.clsCats = d && d.clsCats && typeof d.clsCats === 'object' && !Array.isArray(d.clsCats) ? d.clsCats : undefined; try{ modBaseline(); }catch(err){} try{ memFromItems(); }catch(err){} try{ famRoleFix(); }catch(err){} }
     else if(name === 'family') MEM = Array.isArray(d) ? d : [];
     else if(name === 'avatars') AVS = Array.isArray(d) ? d : [];
     else if(name === 'garage') GAR = Array.isArray(d) ? d : [];
@@ -49,14 +52,28 @@
       try{ SH.db.doc('objects/' + name).set({v: s, t: Date.now()}).catch(() => { OB.last[name] = null; SH.status = 'Could not save to the shared database.'; sharedPaintAccess(); }); }catch(e){}
     }, 300);
   }
-  // a class without a Knowledge category is linked to the category of the same name (Person -> Persons), so its objects are filed
+  // The Knowledge category a class's objects are shown in. Categories belong to each household, so once the structure
+  // is shared the choice is the household's own (K.clsCats, kept with its Knowledge); the class's own "cat" is the
+  // older choice, used while it names one of this household's categories.
+  function clsCat(k){
+    if(!k) return '';
+    const has = id => !!id && K.cats.some(c => c.id === id), m = K.clsCats;
+    if(m && Object.prototype.hasOwnProperty.call(m, k.id)) return has(m[k.id]) ? m[k.id] : '';
+    return has(k.cat) ? k.cat : '';
+  }
+  // a class without a Knowledge category is linked to the category of the same name (Person -> Persons), so its objects
+  // are filed. Returns true when the classes changed (the shared structure is not changed: the household's own list is)
   function autoClassCats(){
-    let ch = false;
+    let ch = false, chK = false;
+    const shared = window.HEARTHLOG_STRUCT_EDIT === false;
     CLASSES.forEach(k => {
-      if(k.catNone || (k.cat && K.cats.some(c => c.id === k.cat))) return;
+      if(k.catNone || clsCat(k)) return;
+      if(shared && K.clsCats && Object.prototype.hasOwnProperty.call(K.clsCats, k.id)) return;
       const n = k.name.trim().toLowerCase(), c = K.cats.find(x => { const m = x.name.trim().toLowerCase(); return m === n || m === n + 's' || m + 's' === n; });
-      if(c){ k.cat = c.id; ch = true; }
+      if(!c) return;
+      if(shared){ K.clsCats = K.clsCats || {}; K.clsCats[k.id] = c.id; chK = true; } else { k.cat = c.id; ch = true; }
     });
+    if(chK && SH.role !== 'viewer'){ try{ save(); }catch(e){} }
     return ch;
   }
   function obRefresh(){

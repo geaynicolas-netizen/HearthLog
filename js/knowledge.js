@@ -98,7 +98,7 @@
 
     tree.innerHTML = branch(null, 0) || (q ? '<p class="kroot-empty">No knowledge matches your search.</p>' : '<p class="kroot-empty">Categories are missing. Add a new category to begin.</p>');
     // objects whose class has no category yet are listed under Unfiled, so every object is on this page
-    const unfiled = CLASSES.filter(k => k.id !== GID.cls.ptask && k.id !== GID.cls.todo && !(k.cat && K.cats.some(c => c.id === k.cat)))
+    const unfiled = CLASSES.filter(k => k.id !== GID.cls.ptask && k.id !== GID.cls.todo && !clsCat(k))
       .flatMap(k => objectsOfClass(k.id).filter(o => !o.item).map((o, n) => ({id: 'unf-' + k.id + '-' + n, name: o.name, src: o.src})))
       .filter(o => !q || o.name.toLowerCase().includes(q)).sort(byName);
     // items that sit in no existing category (for example Person objects of accounts) are listed here too

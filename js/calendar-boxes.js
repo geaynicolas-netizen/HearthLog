@@ -184,6 +184,7 @@
       let n = 0, failed = 0;
       for(const [p0, d] of Object.entries(pending.docs)){
         if(p0.startsWith('roles/')) continue;
+        if(p0.startsWith('structure/') && !canStruct()) continue;   // the structure is shared: it is not imported into a household
         const path = from && to ? p0.split(from).join(to) : p0;
         try{
           const val = swap(d); await SH.db.doc(path).set(val); n++;
