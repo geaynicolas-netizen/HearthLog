@@ -25,6 +25,8 @@
   try{
     const [css, html, info, js] = await Promise.all([get('css/app.css'), get('html/pages.html'),
       Promise.all(MODS.map(m => get(m + '/module.json').then(JSON.parse))), Promise.all(CODE.map(c => get(c + '.js')))]);
+    // on Supabase the app starts once the person is signed in and their household is known (the files are fetched meanwhile)
+    if(window.HEARTHLOG_READY) await window.HEARTHLOG_READY;
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     document.body.insertAdjacentHTML('afterbegin', html);
     const s = document.createElement('script');

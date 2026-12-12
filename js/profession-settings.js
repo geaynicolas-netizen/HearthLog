@@ -139,7 +139,7 @@
     pFocus.value = p ? (p.focus || '') : '';
     { // the module is the page this profession shows; each module can be used by one profession, System modules cannot be changed
       const sel = document.getElementById('pMod'), cur = p ? (p.module || '') : '', sys = !!(moduleOf(p) || {}).system;
-      const free = MODULE_INFO.filter(m => m.key === cur || (!m.system && !profOfModule(m.key)));
+      const free = MODULE_INFO.filter(m => m.key === cur || (!m.system && moduleAllowed(m.key) && !profOfModule(m.key)));
       sel.innerHTML = '<option value="">None (a plain page)</option>' + free.map(m => `<option value="${esc(m.key)}">${esc(m.name)}${m.system ? ' (System module)' : ''}</option>`).join('');
       sel.value = cur; sel.disabled = sys;
       document.getElementById('pModHint').textContent = sys ? 'A System module: the app needs it, so it cannot be changed.' : 'The page this profession shows.';

@@ -13,7 +13,8 @@
     const mod = moduleOf(p), parts = mod && MOD_PARTS[mod.key];
     box.innerHTML = profCard(p, idx, false, true) + (mod ? `<div id="profModule" data-module="${esc(mod.key)}"></div>` : '');
     const host = box.querySelector('#profModule');
-    if(host && parts && parts.mount){ try{ parts.mount(host, p); }catch(e){ console.error('Module ' + mod.key + ':', e); host.innerHTML = '<p class="row-hint">This page could not be shown.</p>'; } }
+    if(host && mod && !moduleAllowed(mod.key)) host.innerHTML = `<p class="row-hint">The ${esc(mod.name)} module is not part of your household's plan.</p>`;
+    else if(host && parts && parts.mount){ try{ parts.mount(host, p); }catch(e){ console.error('Module ' + mod.key + ':', e); host.innerHTML = '<p class="row-hint">This page could not be shown.</p>'; } }
     const ta = box.querySelector('#profNotes');
     if(ta){ ta.value = keep !== null ? keep : (p.notes || ''); ta.addEventListener('input', () => { p.notes = ta.value; saveP(); }); }
     sub.textContent = '';

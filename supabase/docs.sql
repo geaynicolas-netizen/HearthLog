@@ -6,6 +6,13 @@
 --   calendars/<user id>         each person's own calendar boxes        everyone reads, only the owner writes
 --   data/users/<user id>/<doc>  personal data (Journey, settings ...)   only the owner
 
+-- Stop if households.sql has already run: this file would open every household's data to everyone.
+do $$ begin
+  if to_regclass('public.households') is not null then
+    raise exception 'households.sql has already run: this file must not run again (it would undo the separation of households). Nothing was changed.';
+  end if;
+end $$;
+
 create table if not exists docs (
   path       text primary key,
   data       jsonb not null default '{}',

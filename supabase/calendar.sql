@@ -7,7 +7,7 @@
 -- Nobody signed in to the app can read them, so the Google keys never reach a browser.
 
 create table if not exists gcal_connection (
-  id            int primary key default 1 check (id = 1),   -- one connection per household
+  id            int primary key default 1 check (id = 1),   -- households.sql turns this into one row per household
   email         text,                                        -- the Google account that was connected
   refresh_token text not null,
   access_token  text,

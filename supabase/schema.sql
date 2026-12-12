@@ -1,8 +1,15 @@
 -- Hearthlog on Supabase (Postgres): the people who may use the app, and their roles.
--- Run this once in Supabase: SQL Editor -> New query -> paste -> Run. Then docs.sql, calendar.sql and phase2.sql.
+-- Run this once in Supabase: SQL Editor -> New query -> paste -> Run. Then docs.sql, calendar.sql, phase2.sql and households.sql.
 -- (The structure and object tables are made by phase2.sql.)
 
 create extension if not exists "pgcrypto";
+
+-- Stop if households.sql has already run: this file would open every household's data to everyone.
+do $$ begin
+  if to_regclass('public.households') is not null then
+    raise exception 'households.sql has already run: this file must not run again (it would undo the separation of households). Nothing was changed.';
+  end if;
+end $$;
 
 -- ---------- people and roles ----------
 -- one row per signed-in user (Supabase Auth). role: admin, editor or viewer

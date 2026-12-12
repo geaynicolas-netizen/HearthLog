@@ -14,6 +14,13 @@
 
 begin;
 
+-- Stop if households.sql has already run: this file would open every household's data to everyone.
+do $$ begin
+  if to_regclass('public.households') is not null then
+    raise exception 'households.sql has already run: this file must not run again (it would undo the separation of households). Nothing was changed.';
+  end if;
+end $$;
+
 -- ---------- 1. the unused tables from schema.sql ----------
 do $$
 declare t text; n bigint;

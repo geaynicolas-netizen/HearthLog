@@ -11,6 +11,12 @@
   function registerModule(key, parts){ MOD_PARTS[key] = parts || {}; }
   const moduleInfo = key => MODULE_INFO.find(m => m.key === key) || null;
   const moduleOf = p => p && p.module ? moduleInfo(p.module) : null;
+  // the modules this household may use (System modules always; window.HEARTHLOG_HOUSEHOLD is set at sign-in,
+  // without it, before households existed or inside claude.ai, every module may be used)
+  const moduleAllowed = key => {
+    const m = moduleInfo(key); if(!m) return false; if(m.system) return true;
+    const h = window.HEARTHLOG_HOUSEHOLD; return !h || !Array.isArray(h.modules) || h.modules.includes(key);
+  };
   const MOD_CLS = {person: () => GID.cls.person, recipe: () => GID.cls.recipe, fish: () => GID.cls.fish, document: () => (CLASSES.find(k => /^documents?$/i.test(k.name)) || {}).id};
   const modCls = m => m && m.class && MOD_CLS[m.class] ? MOD_CLS[m.class]() : null;
   const profOfModule = key => P.find(p => p.module === key) || null;
@@ -22,7 +28,7 @@
     P.forEach(p => {
       if(p.module) return;
       const m = MODULE_INFO.find(x => x.match && new RegExp(x.match, 'i').test((p.name || '').trim()));
-      if(m && !profOfModule(m.key)){ p.module = m.key; ch = true; }
+      if(m && moduleAllowed(m.key) && !profOfModule(m.key)){ p.module = m.key; ch = true; }
     });
     MODULE_INFO.filter(m => m.system).sort((a, b) => a.name.localeCompare(b.name)).forEach(m => {
       let q = profOfModule(m.key);

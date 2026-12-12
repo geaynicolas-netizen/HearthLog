@@ -64,19 +64,94 @@
     });
   }
 
-  async function waitApproval(sb, user){
+  // waits until an admin gives this account a role. With households, the request can be taken back
+  // (resolves with null: the welcome screen is shown again)
+  async function waitApproval(sb, user, me, hh){
     await bodyReady();
+    let hname = '';
+    if(hh && me && me.household_id){ const {data} = await sb.from('households').select('name').eq('id', me.household_id).maybeSingle(); hname = (data && data.name) || ''; }
     veil(`<h1 id="sb-h">Almost there</h1><p>You are signed in as <strong>${esc(user.email || '')}</strong>.</p>
-      <p>An admin of this household needs to give you access in Settings, Access. This page opens by itself once they have.</p>
-      <div class="row"><button type="button" id="sb-out">Sign out</button></div>`);
+      <p>${hname ? `You asked to join <strong>${esc(hname)}</strong>. An admin of that household` : 'An admin of this household'} needs to give you access in Settings, Access. This page opens by itself once they have.</p>
+      <div class="row">${hh ? '<button type="button" id="sb-cancel">Cancel request</button>' : ''}<button type="button" id="sb-out">Sign out</button></div>
+      <div class="msg" id="sb-msg" aria-live="polite"></div>`);
     document.getElementById('sb-out').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
     return new Promise(resolve => {
-      const ch = sb.channel('me-' + user.id).on('postgres_changes', {event: 'UPDATE', schema: 'public', table: 'members', filter: 'user_id=eq.' + user.id},
-        p => { if(p.new && p.new.role && p.new.role !== 'pending'){ sb.removeChannel(ch); resolve(p.new); } }).subscribe();
-      const poll = setInterval(async () => {
+      let ch = null, poll = null;
+      const done = v => { clearInterval(poll); if(ch) sb.removeChannel(ch); resolve(v); };
+      ch = sb.channel('me-' + user.id).on('postgres_changes', {event: 'UPDATE', schema: 'public', table: 'members', filter: 'user_id=eq.' + user.id},
+        p => { if(p.new && p.new.role && p.new.role !== 'pending') done(p.new); }).subscribe();
+      poll = setInterval(async () => {
         const {data} = await sb.from('members').select('*').eq('user_id', user.id).maybeSingle();
-        if(data && data.role !== 'pending'){ clearInterval(poll); sb.removeChannel(ch); resolve(data); }
+        if(data && data.role !== 'pending') done(data);
+        else if(hh && !data) done(null);
       }, 15000);
+      const cb = document.getElementById('sb-cancel');
+      if(cb) cb.addEventListener('click', async () => {
+        cb.disabled = true;
+        const {error} = await sb.rpc('cancel_join');
+        if(error){ cb.disabled = false; document.getElementById('sb-msg').textContent = 'Could not cancel the request: ' + (error.hint || error.message); return; }
+        done(null);
+      });
+    });
+  }
+
+  // ---------- a new account: create a household or ask to join one ----------
+  // Resolves with the account's new members row (admin of a new household, or "pending" in the one it asked to join).
+  async function welcome(sb, user){
+    await bodyReady();
+    const err = e => (e && (e.hint || e.message)) || 'Something went wrong.';
+    const reread = async () => (await sb.from('members').select('*').eq('user_id', user.id).maybeSingle()).data;
+    return new Promise(resolve => {
+      const out = v => v.querySelector('#sb-out').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
+      const choose = () => {
+        const v = veil(`<h1 id="sb-h">Welcome to Hearthlog</h1><p>You are signed in as <strong>${esc(user.email || '')}</strong>.</p>
+          <p>Is your household new to Hearthlog, or does it already use it?</p>
+          <button type="button" class="pri" id="sb-create">Create a new household</button>
+          <button type="button" id="sb-join">Ask to join an existing household</button>
+          <div class="row"><button type="button" id="sb-out">Sign out</button></div>`);
+        v.querySelector('#sb-create').addEventListener('click', create);
+        v.querySelector('#sb-join').addEventListener('click', join);
+        out(v);
+      };
+      const create = () => {
+        const v = veil(`<h1 id="sb-h">Create a household</h1><p>You will be its admin: you can invite the others and decide what they may change.</p>
+          <form id="sb-form" style="display:grid;gap:12px">
+            <label>Household name<input id="sb-name" type="text" required maxlength="80" autocomplete="off" placeholder="For example: The Smiths"></label>
+            <div class="row"><button type="button" id="sb-back">Cancel</button><button class="pri" type="submit">Create Household</button></div>
+            <div class="msg" id="sb-msg" aria-live="polite"></div>
+          </form>`);
+        const msg = (t, ok) => { const m = v.querySelector('#sb-msg'); m.textContent = t; m.classList.toggle('ok', !!ok); };
+        v.querySelector('#sb-name').focus();
+        v.querySelector('#sb-back').addEventListener('click', choose);
+        v.querySelector('#sb-form').addEventListener('submit', async e => {
+          e.preventDefault();
+          const name = v.querySelector('#sb-name').value.trim(); if(!name){ msg('Give the household a name.'); return; }
+          const btn = v.querySelector('button[type=submit]'); btn.disabled = true; msg('Creating your household…', true);
+          const {error} = await sb.rpc('create_household', {household_name: name});
+          if(error){ btn.disabled = false; msg('Could not create the household: ' + err(error)); return; }
+          const me = await reread(); if(me) resolve(me); else { btn.disabled = false; msg('The household was created, but your account could not be read. Reload the page.'); }
+        });
+      };
+      const join = () => {
+        const v = veil(`<h1 id="sb-h">Join a household</h1><p>Ask an admin of the household for its join code. They find it in Settings, Access.</p>
+          <form id="sb-form" style="display:grid;gap:12px">
+            <label>Join code<input id="sb-code" type="text" required maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+            <div class="row"><button type="button" id="sb-back">Cancel</button><button class="pri" type="submit">Send request</button></div>
+            <div class="msg" id="sb-msg" aria-live="polite"></div>
+          </form>`);
+        const msg = (t, ok) => { const m = v.querySelector('#sb-msg'); m.textContent = t; m.classList.toggle('ok', !!ok); };
+        v.querySelector('#sb-code').focus();
+        v.querySelector('#sb-back').addEventListener('click', choose);
+        v.querySelector('#sb-form').addEventListener('submit', async e => {
+          e.preventDefault();
+          const code = v.querySelector('#sb-code').value.trim(); if(!code){ msg('Enter the join code.'); return; }
+          const btn = v.querySelector('button[type=submit]'); btn.disabled = true; msg('Sending your request…', true);
+          const {error} = await sb.rpc('request_join', {code});
+          if(error){ btn.disabled = false; msg(err(error)); return; }
+          const me = await reread(); if(me) resolve(me); else { btn.disabled = false; msg('The request was sent, but your account could not be read. Reload the page.'); }
+        });
+      };
+      choose();
     });
   }
 
@@ -91,6 +166,23 @@
     return new Promise(() => {});
   }
   // ---------- start: client, session, member row ----------
+  // Once supabase/households.sql has run, every account belongs to one household (HH, its id) and sees only its data.
+  let HH = null;
+  let hhOn = null;   // promise: has households.sql run?
+  const isHouseholds = sb => hhOn || (hhOn = sb.from('households').select('id').limit(1).then(({error}) => !error, () => false));
+  // The app keeps copies of the structure and of each person's own data in this browser (keys hearthbook-...).
+  // When a different account signs in here (or a new account starts), they are removed first. Returns true if it did.
+  function forgetOtherAccount(userId, fresh){
+    try{
+      const last = localStorage.getItem('hearthlog-user');
+      localStorage.setItem('hearthlog-user', userId);
+      if(!fresh && (!last || last === userId)) return false;
+      const keys = []; for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k && k.startsWith('hearthbook-')) keys.push(k); }
+      if(!keys.length) return false;
+      keys.forEach(k => localStorage.removeItem(k)); sessionStorage.clear();
+      return true;
+    }catch(e){ return false; }
+  }
   let ready = null;
   function start(){
     return ready || (ready = (async () => {
@@ -101,13 +193,36 @@
       const user = session.user;
       let {data: me, error: e1} = await sb.from('members').select('*').eq('user_id', user.id).maybeSingle();
       if(e1) await problem(sb, 'Could not read the members table', e1);
+      const hh = await isHouseholds(sb);
+      if(hh){
+        // several households: a new account first creates one or asks to join one
+        const fresh = !me;
+        for(;;){
+          if(!me) me = await welcome(sb, user);
+          if(me.role !== 'pending') break;
+          me = await waitApproval(sb, user, me, true);
+          if(me) break;
+        }
+        HH = me.household_id;
+        // this browser may still hold another account's copies (structure, profile, journey ...): they must not
+        // end up in this account or household. They are the other account's copies only: its data stays in the database.
+        if(forgetOtherAccount(user.id, fresh)){ location.reload(); return new Promise(() => {}); }
+        const [{data: h}, {data: mods}, {data: sa}] = await Promise.all([
+          sb.from('households').select('id,name,join_code').eq('id', HH).maybeSingle(),
+          sb.from('household_modules').select('module').eq('household_id', HH),
+          sb.from('system_admins').select('user_id').eq('user_id', user.id).maybeSingle()]);
+        window.HEARTHLOG_HOUSEHOLD = {id: HH, name: (h && h.name) || '', code: (h && h.join_code) || '', modules: (mods || []).map(m => m.module), systemAdmin: !!sa};
+        unveil();
+        sb.auth.onAuthStateChange(ev => { if(ev === 'SIGNED_OUT') location.reload(); });
+        return {sb, user, me};
+      }
       if(!me){
         const {error: e2} = await sb.from('members').insert({user_id: user.id, name: (user.user_metadata && user.user_metadata.name) || (user.email || '').split('@')[0]});
         if(e2) await problem(sb, 'Could not add you to the household', e2);
         ({data: me} = await sb.from('members').select('*').eq('user_id', user.id).maybeSingle());
         if(!me) await problem(sb, 'Your account was not added to the members table', null);
       }
-      if(me.role === 'pending') me = await waitApproval(sb, user);
+      if(me.role === 'pending') me = await waitApproval(sb, user, me, false);
       unveil();
       sb.auth.onAuthStateChange(ev => { if(ev === 'SIGNED_OUT') location.reload(); });
       return {sb, user, me};
@@ -146,6 +261,7 @@
     for(let from = 0; ; from += 1000){
       let q = sb.from(table).select(table === 'objects' ? 'grp,id,sort,data' : 'id,sort,data').order('sort').range(from, from + 999);
       if(collection) q = q.eq('collection', collection);
+      if(HH) q = q.eq('household_id', HH);
       const {data, error} = await q; if(error) throw error;
       out.push(...data); if(data.length < 1000) return out;
     }
@@ -156,7 +272,8 @@
     st = {exists: false, extra: {}, parts: null, shown: null};
     P2.set(path, st);
     st.ready = (async () => {
-      const [{data: col, error}, ...rows] = await Promise.all([sb.from('collections').select('extra').eq('path', path).maybeSingle()]
+      let cq = sb.from('collections').select('extra').eq('path', path); if(HH) cq = cq.eq('household_id', HH);
+      const [{data: col, error}, ...rows] = await Promise.all([cq.maybeSingle()]
         .concat(p2Parts(path).map(([, t, c]) => p2Fetch(sb, t, c))));
       if(error) throw error;
       const parts = {}; p2Parts(path).forEach(([name], i) => { const m = new Map(); rows[i].forEach(r => m.set(rowKey(r), {sort: r.sort, data: r.data, c: canon(r.data)})); parts[name] = m; }); st.parts = parts;
@@ -198,18 +315,19 @@
         if(next.has(key)) return;   // the same entry twice in a list: keep the first
         const c = canon(data); next.set(key, {sort, data, c});
         const b = base.get(key);
-        if(!b || b.c !== c || b.sort !== sort) ups.push(collection ? {collection, grp, id, sort, data} : {id, sort, data});
+        if(!b || b.c !== c || b.sort !== sort) ups.push(Object.assign(HH ? {household_id: HH} : {}, collection ? {collection, grp, id, sort, data} : {id, sort, data}));
       });
       base.forEach((b, key) => { if(!next.has(key)) dels.push(key); });
       // what this device knows of the database changes now; it is put back if the write fails
       undo.push([base, new Map(base)]);
       next.forEach((r, key) => base.set(key, r)); dels.forEach(key => base.delete(key));
-      for(let i = 0; i < ups.length; i += 100) jobs.push(() => sb.from(table).upsert(ups.slice(i, i + 100), {onConflict: collection ? 'collection,grp,id' : 'id'}));
+      const key = (HH ? 'household_id,' : '') + (collection ? 'collection,grp,id' : 'id');
+      for(let i = 0; i < ups.length; i += 100) jobs.push(() => sb.from(table).upsert(ups.slice(i, i + 100), {onConflict: key}));
       const byGrp = {}; dels.forEach(key => { const [grp, id] = key.split('\u0001'); (byGrp[grp] = byGrp[grp] || []).push(id); });
-      Object.entries(byGrp).forEach(([grp, ids]) => { for(let i = 0; i < ids.length; i += 100){ let q = sb.from(table).delete().in('id', ids.slice(i, i + 100)); if(collection) q = q.eq('collection', collection).eq('grp', grp); jobs.push(() => q); } });
+      Object.entries(byGrp).forEach(([grp, ids]) => { for(let i = 0; i < ids.length; i += 100){ let q = sb.from(table).delete().in('id', ids.slice(i, i + 100)); if(collection) q = q.eq('collection', collection).eq('grp', grp); if(HH) q = q.eq('household_id', HH); jobs.push(() => q); } });
     }
     const oldExtra = st.extra, newExtra = extra || {};
-    if(!st.exists || canon(oldExtra) !== canon(newExtra)) jobs.push(() => sb.from('collections').upsert({path, extra: newExtra}, {onConflict: 'path'}));
+    if(!st.exists || canon(oldExtra) !== canon(newExtra)) jobs.push(() => sb.from('collections').upsert(Object.assign(HH ? {household_id: HH} : {}, {path, extra: newExtra}), {onConflict: HH ? 'household_id,path' : 'path'}));
     st.extra = newExtra; st.exists = true;
     st.shown = canon(p2Shape(path, st));
     try{
@@ -235,9 +353,12 @@
     if(p2Channel) return;
     p2Channel = sb.channel('phase2');
     Object.keys(TABLE_STRUCT).concat(['categories', 'objects', 'collections']).forEach(table => {
+      // (no server filter: deletes are not filtered by the server; the access rules keep other households' rows away,
+      // and the check below skips any that still arrive)
       p2Channel.on('postgres_changes', {event: '*', schema: 'public', table}, async p => {
         const row = p.new && Object.keys(p.new).length ? p.new : null, old = p.old || {};
         const r = row || old;
+        if(HH && r.household_id && r.household_id !== HH) return;   // another household's row
         const path = table === 'collections' ? r.path : TABLE_STRUCT[table] ? 'structure/' + TABLE_STRUCT[table] : table === 'categories' ? 'objects/knowledge' : 'objects/' + r.collection;
         const st = P2.get(path); if(!st || !st.parts) return;   // not loaded on this device: nothing to update
         if(table === 'collections'){ if(row){ st.exists = true; st.extra = row.extra || {}; } p2Deliver(path); return; }
@@ -246,7 +367,7 @@
         if(p.eventType === 'DELETE'){ st.parts[name].delete(key); p2Deliver(path); return; }
         let data = row.data, sort = row.sort;
         if(data === undefined){   // very large rows arrive without their contents: read the row
-          let q = sb.from(table).select('sort,data').eq('id', row.id); if(table === 'objects') q = q.eq('collection', row.collection).eq('grp', row.grp || '');
+          let q = sb.from(table).select('sort,data').eq('id', row.id); if(table === 'objects') q = q.eq('collection', row.collection).eq('grp', row.grp || ''); if(HH) q = q.eq('household_id', HH);
           const {data: one} = await q.maybeSingle(); if(!one) return; data = one.data; sort = one.sort;
         }
         st.parts[name].set(key, {sort, data, c: canon(data)});
@@ -262,7 +383,7 @@
     async upload(file){
       const {sb} = await start();
       const name = String(file.name || 'file').replace(/[^A-Za-z0-9._-]+/g, '_').slice(-120) || 'file';
-      const path = crypto.randomUUID() + '/' + name;
+      const path = (HH ? HH + '/' : '') + crypto.randomUUID() + '/' + name;
       const {error} = await sb.storage.from('files').upload(path, file, {contentType: file.type || 'application/octet-stream', upsert: false});
       if(error) throw error;
       return {id: path, url: 'sbfile:' + path};
@@ -341,16 +462,28 @@
     async can(what){ const {me} = await start(); return what === 'data.write' ? (me.role === 'admin' || me.role === 'editor') : true; },
     async profiles(ids){
       const {sb} = await start(); const out = {};
-      const {data} = await sb.from('members').select('user_id,name').in('user_id', ids || []);
+      let q = sb.from('members').select('user_id,name').in('user_id', ids || []); if(HH) q = q.eq('household_id', HH);
+      const {data} = await q;
       (data || []).forEach(m => { out[m.user_id] = {name: m.name}; });
       return out;
     },
     async search(){
       const {sb} = await start();
-      const {data} = await sb.from('members').select('user_id,name,role').order('name');
+      let q = sb.from('members').select('user_id,name,role').order('name'); if(HH) q = q.eq('household_id', HH);
+      const {data} = await q;
       return (data || []).map(m => ({id: m.user_id, name: m.name + (m.role === 'pending' ? ' (waiting for access)' : '')}));
     },
-    async signOut(){ const {sb} = await start(); await sb.auth.signOut(); }
+    async signOut(){ const {sb} = await start(); await sb.auth.signOut(); },
+    // the household (null before households.sql has run): {id, name, code, modules, systemAdmin}
+    async household(){ await start(); return window.HEARTHLOG_HOUSEHOLD || null; },
+    async newJoinCode(){
+      const {sb} = await start(); const {data, error} = await sb.rpc('new_join_code'); if(error) throw new Error(error.hint || error.message);
+      if(window.HEARTHLOG_HOUSEHOLD) window.HEARTHLOG_HOUSEHOLD.code = data; return data;
+    },
+    async renameHousehold(name){
+      const {sb} = await start(); const {error} = await sb.rpc('rename_household', {household_name: name}); if(error) throw new Error(error.hint || error.message);
+      if(window.HEARTHLOG_HOUSEHOLD) window.HEARTHLOG_HOUSEHOLD.name = String(name).trim();
+    }
   };
 
   // ---------- file downloads ----------
@@ -437,5 +570,5 @@
       return null;
     }
   };
-  start();   // show the sign-in screen right away
+  window.HEARTHLOG_READY = start();   // show the sign-in screen right away; index.html starts the app once this is done
 })();

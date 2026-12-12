@@ -4,10 +4,22 @@ A shared household database and dashboard (object types, classes and properties,
 
 ## Run it on Supabase
 
-1. In Supabase, SQL Editor: run `supabase/schema.sql`, then `supabase/docs.sql`, `supabase/calendar.sql` and `supabase/phase2.sql`, in this order. (An older setup can also run `supabase/cleanup.sql` once, to remove two unused leftovers.)
+1. In Supabase, SQL Editor: run `supabase/schema.sql`, then `supabase/docs.sql`, `supabase/calendar.sql`, `supabase/phase2.sql` and `supabase/households.sql`, in this order. (An older setup can also run `supabase/cleanup.sql` once, to remove two unused leftovers.) Once `households.sql` has run, the first three files and `phase2.sql` refuse to run again, because they would undo the separation of households.
 2. In Supabase, Authentication, URL Configuration: set **Site URL** to the address where Hearthlog is hosted (for example the GitHub Pages address) and add it under **Redirect URLs**.
-3. Open `index.html` from that address. The first person to create an account becomes admin. Everyone after that waits until an admin gives them a role in Settings, Access.
-4. To bring data over from the claude.ai version: there, Settings, Backup, **Export**. Here, Settings, Backup, **Import an export file**.
+3. Open `index.html` from that address and create an account. A new account chooses **Create a new household** (and becomes its admin) or **Ask to join an existing household** with the household's join code (and waits until an admin of that household gives them a role in Settings, Access).
+4. Make yourself a system admin, once, in the SQL Editor (with your own email; never put it in a file in this repo):
+   `insert into system_admins (user_id) select id from auth.users where email = '<your email>' on conflict do nothing;`
+5. To bring data over from the claude.ai version: there, Settings, Backup, **Export**. Here, Settings, Backup, **Import an export file**.
+
+## Households and admins
+
+Every account belongs to one **household** and sees only that household's data: its structure, objects, people, calendar connection and files. This is enforced by the database's access rules, not only by the app.
+
+- **Household admins** (role Admin in `members`) run their own household: structure, people and their roles, the household's name and its **join code** (Settings, Access; "New code" makes the old one stop working).
+- **System admins** (table `system_admins`, added by hand in the SQL Editor only) manage households: they can see every household, its members and modules, and change which modules a household has (`household_modules`). They do not see what is inside a household.
+- **Modules**: a household uses only the modules listed for it in `household_modules`. Contacts and Documentation (System modules) are always there. A new household starts with only those; the first household (everything that existed before `households.sql`) keeps every module.
+
+`households.sql` moved everything that existed into the first household, "Our household" (rename it in Settings, Access). Run it after pushing the app that knows about households; then deploy the `gcal` function again (each household has its own Google Calendar connection).
 
 ## Where things are stored (phase 2)
 
@@ -24,7 +36,7 @@ Recipes are Recipe objects, like every other object: their category, time, ingre
 
 ## Google Calendar
 
-The household shares one Google Calendar. An admin connects it once; after that every signed-in device (the tablet too) shows it, and admins and editors can add events to it. The Google keys stay on the server (Supabase), never in a browser.
+Each household shares one Google Calendar. An admin of the household connects it once; after that every signed-in device (the tablet too) shows it, and admins and editors can add events to it. The Google keys stay on the server (Supabase), never in a browser.
 
 One-time setup:
 

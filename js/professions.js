@@ -4,7 +4,7 @@
   syncModules();
   // a School page for homework exists in every profile
   // (added once; after that a deleted School page stays deleted)
-  try{ if(!localStorage.getItem('hearthbook-school-added-v1')){ if(!profOfModule('school') && moduleInfo('school')) P.push({id: uid(), name: 'School', skill: 0, cap: 300, focus: 'Homework and routines', main: false, module: 'school'}); localStorage.setItem('hearthbook-school-added-v1', '1'); } }catch(e){}
+  try{ if(!localStorage.getItem('hearthbook-school-added-v1')){ if(!profOfModule('school') && moduleAllowed('school')) P.push({id: uid(), name: 'School', skill: 0, cap: 300, focus: 'Homework and routines', main: false, module: 'school'}); localStorage.setItem('hearthbook-school-added-v1', '1'); } }catch(e){}
   persistP();
   profsRef = () => P;
   // a profession counts the objects of its module's class (module.json "class"; set once, when no class is chosen yet)

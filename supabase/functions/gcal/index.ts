@@ -1,6 +1,6 @@
 // Hearthlog: Google Calendar for the Supabase version.
-// One Google account is connected for the whole household by an admin. The Google keys stay here,
-// in the database (table gcal_connection), and never reach a browser.
+// One Google account is connected for each household by one of its admins (table gcal_connection, one row per
+// household). The Google keys stay here, in the database, and never reach a browser.
 //
 // Setup (see README.md, "Google Calendar"):
 //   secrets GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (from Google Cloud, an OAuth client of type "Web application")
@@ -50,16 +50,18 @@ async function caller(req: Request) {
   if (!jwt) throw new Fail('not_signed_in', 'Sign in to Hearthlog first.', 401);
   const { data, error } = await db.auth.getUser(jwt);
   if (error || !data.user) throw new Fail('not_signed_in', 'Sign in to Hearthlog first.', 401);
-  const { data: m, error: me } = await db.from('members').select('role').eq('user_id', data.user.id).maybeSingle();
+  const { data: m, error: me } = await db.from('members').select('role,household_id').eq('user_id', data.user.id).maybeSingle();
   if (me) throw new Fail('server_error', 'The calendar server cannot read the members table (' + me.message + '). Run supabase/calendar.sql again.', 500);
   const role = m && m.role !== 'pending' ? m.role : 'none';
-  if (role === 'none') throw new Fail('no_access', 'You do not have access to this household yet.', 403);
-  return { id: data.user.id, role: role as string };
+  if (role === 'none' || !m.household_id) throw new Fail('no_access', 'You do not have access to this household yet.', 403);
+  // every household has its own connection: hh says whose
+  return { id: data.user.id, role: role as string, hh: m.household_id as string };
 }
+type Who = { id: string; role: string; hh: string };
 
 // ---------- Google keys ----------
-async function token(): Promise<string> {
-  const { data: c } = await db.from('gcal_connection').select('*').eq('id', 1).maybeSingle();
+async function token(hh: string): Promise<string> {
+  const { data: c } = await db.from('gcal_connection').select('*').eq('household_id', hh).maybeSingle();
   if (!c || !c.refresh_token) throw new Fail(c ? 'needs_reauth' : 'server_not_connected', c ? 'Google Calendar needs to be connected again.' : 'Google Calendar is not connected yet.', 409);
   if (c.access_token && c.expires_at && new Date(c.expires_at).getTime() > Date.now() + 60_000) return c.access_token;
   const r = await fetch('https://oauth2.googleapis.com/token', {
@@ -71,18 +73,18 @@ async function token(): Promise<string> {
   if (!r.ok || !t.access_token) {
     if (t.error === 'invalid_grant') {
       // the Google account took the access back (or the password changed): forget the keys, keep the calendar choice
-      await db.from('gcal_connection').update({ refresh_token: '', access_token: null, expires_at: null }).eq('id', 1);
+      await db.from('gcal_connection').update({ refresh_token: '', access_token: null, expires_at: null }).eq('household_id', hh);
       throw new Fail('needs_reauth', 'Google Calendar needs to be connected again.', 409);
     }
     throw new Fail('upstream_error', 'Google did not answer. Try again in a moment.', 502);
   }
   const expires = new Date(Date.now() + (t.expires_in || 3600) * 1000).toISOString();
-  await db.from('gcal_connection').update({ access_token: t.access_token, expires_at: expires }).eq('id', 1);
+  await db.from('gcal_connection').update({ access_token: t.access_token, expires_at: expires }).eq('household_id', hh);
   return t.access_token;
 }
 
-async function google(path: string, init: RequestInit = {}) {
-  const r = await fetch((path.startsWith('http') ? '' : API) + path, { ...init, headers: { ...(init.headers || {}), Authorization: 'Bearer ' + (await token()), 'Content-Type': 'application/json' } });
+async function google(hh: string, path: string, init: RequestInit = {}) {
+  const r = await fetch((path.startsWith('http') ? '' : API) + path, { ...init, headers: { ...(init.headers || {}), Authorization: 'Bearer ' + (await token(hh)), 'Content-Type': 'application/json' } });
   const body = await r.json().catch(() => ({}));
   if (!r.ok) throw new Fail('upstream_error', (body.error && body.error.message) || 'Google Calendar refused that.', 502);
   return body;
@@ -90,23 +92,23 @@ async function google(path: string, init: RequestInit = {}) {
 
 // ---------- the calls ----------
 type Cal = { id: string; label: string; color: string; writeDefault?: boolean; busyOnly?: boolean };
-async function chosen(): Promise<Cal[]> {
-  const { data: c } = await db.from('gcal_connection').select('calendars').eq('id', 1).maybeSingle();
+async function chosen(hh: string): Promise<Cal[]> {
+  const { data: c } = await db.from('gcal_connection').select('calendars').eq('household_id', hh).maybeSingle();
   const list = c && Array.isArray(c.calendars) ? c.calendars : [];
   return list.length ? list : [{ id: 'primary', label: 'Calendar', color: '', writeDefault: true }];
 }
 
-async function status(who: { role: string }) {
-  const { data: c } = await db.from('gcal_connection').select('email,refresh_token,calendars').eq('id', 1).maybeSingle();
+async function status(who: Who) {
+  const { data: c } = await db.from('gcal_connection').select('email,refresh_token,calendars').eq('household_id', who.hh).maybeSingle();
   return {
     connected: !!(c && c.refresh_token), email: c ? c.email : '', canManage: who.role === 'admin',
-    configured: !!(CLIENT_ID && CLIENT_SECRET), calendars: c ? await chosen() : [],
+    configured: !!(CLIENT_ID && CLIENT_SECRET), calendars: c ? await chosen(who.hh) : [],
   };
 }
 
-async function calendars(who: { role: string }) {
+async function calendars(who: Who) {
   if (who.role !== 'admin') throw new Fail('not_allowed', 'Only an admin can choose the calendars.', 403);
-  const r = await google(BASE + '/users/me/calendarList?maxResults=250');
+  const r = await google(who.hh, BASE + '/users/me/calendarList?maxResults=250');
   return {
     items: (r.items || []).map((c: Record<string, unknown>) => ({
       id: c.id, name: c.summaryOverride || c.summary, primary: !!c.primary, accessRole: c.accessRole, color: c.backgroundColor || '',
@@ -114,7 +116,7 @@ async function calendars(who: { role: string }) {
   };
 }
 
-async function setCalendars(who: { role: string }, list: unknown) {
+async function setCalendars(who: Who, list: unknown) {
   if (who.role !== 'admin') throw new Fail('not_allowed', 'Only an admin can choose the calendars.', 403);
   if (!Array.isArray(list)) throw new Fail('bad_request', 'No calendars given.');
   const clean: Cal[] = list.slice(0, 20).filter((c) => c && typeof c.id === 'string' && c.id).map((c) => ({
@@ -123,12 +125,12 @@ async function setCalendars(who: { role: string }, list: unknown) {
     busyOnly: !!c.busyOnly,   // shared with the household account as "See only free/busy"
   }));
   if (clean.length && !clean.some((c) => c.writeDefault)) { const w = clean.find((c) => !c.busyOnly); if (w) w.writeDefault = true; }
-  const { error } = await db.from('gcal_connection').update({ calendars: clean }).eq('id', 1);
+  const { error } = await db.from('gcal_connection').update({ calendars: clean }).eq('household_id', who.hh);
   if (error) throw new Fail('server_error', error.message, 500);
   return { calendars: clean };
 }
 
-async function connect(who: { id: string; role: string }, returnTo: string) {
+async function connect(who: Who, returnTo: string) {
   if (who.role !== 'admin') throw new Fail('not_allowed', 'Only an admin can connect Google Calendar.', 403);
   if (!CLIENT_ID || !CLIENT_SECRET) throw new Fail('not_configured', 'Google Calendar is not set up on the server yet (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET).', 500);
   let back: URL;
@@ -137,7 +139,7 @@ async function connect(who: { id: string; role: string }, returnTo: string) {
   // forget presses that were never finished
   await db.from('gcal_oauth_states').delete().lt('created_at', new Date(Date.now() - 3600_000).toISOString());
   const state = crypto.randomUUID();
-  await db.from('gcal_oauth_states').insert({ state, user_id: who.id, return_to: back.toString() });
+  await db.from('gcal_oauth_states').insert({ state, user_id: who.id, household_id: who.hh, return_to: back.toString() });
   const q = new URLSearchParams({
     client_id: CLIENT_ID, redirect_uri: SELF, response_type: 'code', scope: SCOPE,
     access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true', state,
@@ -145,20 +147,20 @@ async function connect(who: { id: string; role: string }, returnTo: string) {
   return { url: 'https://accounts.google.com/o/oauth2/v2/auth?' + q };
 }
 
-async function list(b: Record<string, unknown>) {
+async function list(who: Who, b: Record<string, unknown>) {
   const timeMin = String(b.timeMin || ''), timeMax = String(b.timeMax || '');
   const types = Array.isArray(b.eventTypes) ? b.eventTypes.map(String) : [];
   const q = new URLSearchParams({ singleEvents: 'true', timeMin, timeMax });
   if (b.orderBy === 'startTime') q.set('orderBy', 'startTime');
   q.set('maxResults', String(Math.min(Math.max(Number(b.maxResults) || 250, 1), 2500)));
   for (const t of types) q.append('eventTypes', t);
-  const cals = await chosen();
+  const cals = await chosen(who.hh);
   const busy: Cal[] = [];
   const items: Record<string, unknown>[] = [], failed: string[] = [];
   await Promise.all(cals.map(async (c) => {
     if (types.length && c.busyOnly) return;   // birthday lists: nothing to learn from busy times
     try {
-      const r = await google(BASE + '/calendars/' + encodeURIComponent(c.id) + '/events?' + q);
+      const r = await google(who.hh, BASE + '/calendars/' + encodeURIComponent(c.id) + '/events?' + q);
       (r.items || []).forEach((e: Record<string, unknown>) => items.push(
         c.busyOnly ? { id: e.id, summary: 'Busy', start: e.start, end: e.end, eventType: 'default', calendarId: c.id, busyOnly: true } : { ...e, calendarId: c.id },
       ));
@@ -170,7 +172,7 @@ async function list(b: Record<string, unknown>) {
   // free/busy-only calendars show as "Busy" blocks (not for birthday lists)
   if (busy.length && !types.length) {
     try {
-      const fb = await google(BASE + '/freeBusy', { method: 'POST', body: JSON.stringify({ timeMin, timeMax, items: busy.map((c) => ({ id: c.id })) }) });
+      const fb = await google(who.hh, BASE + '/freeBusy', { method: 'POST', body: JSON.stringify({ timeMin, timeMax, items: busy.map((c) => ({ id: c.id })) }) });
       for (const c of busy) {
         const cal = fb.calendars && fb.calendars[c.id];
         if (!cal || (cal.errors && cal.errors.length)) { failed.push(c.id); continue; }
@@ -187,24 +189,24 @@ async function list(b: Record<string, unknown>) {
   return { items, failed };
 }
 
-async function create(who: { role: string }, ev: Record<string, unknown>, calendarId: unknown) {
+async function create(who: Who, ev: Record<string, unknown>, calendarId: unknown) {
   if (who.role !== 'admin' && who.role !== 'editor') throw new Fail('not_allowed', 'Only admins and editors can add events to Google Calendar.', 403);
   if (!ev || !ev.summary || !ev.start || !ev.end) throw new Fail('bad_request', 'The event needs a name, a start and an end.');
   const body: Record<string, unknown> = { summary: ev.summary, description: ev.description || '', start: ev.start, end: ev.end };
   if (Array.isArray(ev.recurrence)) body.recurrence = ev.recurrence;
   // only into one of the household's chosen calendars (the default one when none is given)
-  const cals = await chosen();
+  const cals = await chosen(who.hh);
   const target = cals.find((c) => c.id === calendarId && !c.busyOnly) || cals.find((c) => c.writeDefault) || cals.find((c) => !c.busyOnly);
   if (!target) throw new Fail('not_allowed', 'None of the chosen calendars takes new events.', 403);
-  const r = await google(BASE + '/calendars/' + encodeURIComponent(target.id) + '/events', { method: 'POST', body: JSON.stringify(body) });
+  const r = await google(who.hh, BASE + '/calendars/' + encodeURIComponent(target.id) + '/events', { method: 'POST', body: JSON.stringify(body) });
   return { event: { ...r, calendarId: target.id } };
 }
 
-async function disconnect(who: { role: string }) {
+async function disconnect(who: Who) {
   if (who.role !== 'admin') throw new Fail('not_allowed', 'Only an admin can disconnect Google Calendar.', 403);
-  const { data: c } = await db.from('gcal_connection').select('refresh_token').eq('id', 1).maybeSingle();
+  const { data: c } = await db.from('gcal_connection').select('refresh_token').eq('household_id', who.hh).maybeSingle();
   if (c) await fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(c.refresh_token), { method: 'POST' }).catch(() => {});
-  await db.from('gcal_connection').delete().eq('id', 1);
+  await db.from('gcal_connection').delete().eq('household_id', who.hh);
   return { ok: true };
 }
 
@@ -212,7 +214,8 @@ async function disconnect(who: { role: string }) {
 async function callback(url: URL) {
   const state = url.searchParams.get('state') || '';
   const { data: s } = await db.from('gcal_oauth_states').select('*').eq('state', state).maybeSingle();
-  if (!s) return new Response('This link has expired. Go back to Hearthlog and press Connect Google Calendar again.', { status: 400 });
+  if (!s || !s.household_id) return new Response('This link has expired. Go back to Hearthlog and press Connect Google Calendar again.', { status: 400 });
+  const hh = s.household_id as string;
   await db.from('gcal_oauth_states').delete().eq('state', state);
   const back = new URL(s.return_to);
   const go = (result: string) => { back.searchParams.set('gcal', result); return Response.redirect(back.toString(), 302); };
@@ -233,12 +236,12 @@ async function callback(url: URL) {
     email = cal.id || '';
   } catch { /* the email is only shown as a label */ }
   // the calendar choice stays when the same Google account connects again; another account starts fresh
-  const { data: old } = await db.from('gcal_connection').select('email').eq('id', 1).maybeSingle();
+  const { data: old } = await db.from('gcal_connection').select('email').eq('household_id', hh).maybeSingle();
   const { error } = await db.from('gcal_connection').upsert({
-    id: 1, email, refresh_token: t.refresh_token, access_token: t.access_token, expires_at: expires,
+    household_id: hh, email, refresh_token: t.refresh_token, access_token: t.access_token, expires_at: expires,
     connected_by: s.user_id, connected_at: new Date().toISOString(),
     ...(old && old.email === email ? {} : { calendars: [] }),
-  });
+  }, { onConflict: 'household_id' });
   return go(error ? 'error' : 'connected');
 }
 
@@ -251,7 +254,7 @@ Deno.serve(async (req) => {
     switch (b.action) {
       case 'status': return json(await status(who));
       case 'connect': return json(await connect(who, String(b.returnTo || '')));
-      case 'list': return json(await list(b));
+      case 'list': return json(await list(who, b));
       case 'create': return json(await create(who, b.event, b.calendarId));
       case 'calendars': return json(await calendars(who));
       case 'setCalendars': return json(await setCalendars(who, b.calendars));

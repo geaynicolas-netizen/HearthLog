@@ -30,6 +30,31 @@
       out.addEventListener('click', async () => { try{ const u = await window.claude.use('user'); await u.signOut(); }catch(e){} location.reload(); });
       const w = document.createElement('span'); w.append(nm, out); row('Signed in as', w, 'With your Hearthlog email and password.');
     }else row('Signed in as', nm, 'Through your claude.ai account. There is no separate password.');
+    const hh = window.HEARTHLOG_HOUSEHOLD;
+    if(hh){ // the household this account belongs to; its admins rename it and see the join code new people need
+      const admin = SH.role === 'admin';
+      const msg = t => { const m = box.querySelector('#hhMsg'); if(m) m.textContent = t; };
+      if(admin){
+        const w = document.createElement('form'); w.style.display = 'flex'; w.style.gap = '8px'; w.style.flexWrap = 'wrap'; w.style.justifyContent = 'flex-end';
+        const inp = document.createElement('input'); inp.className = 'txt'; inp.type = 'text'; inp.maxLength = 80; inp.value = hh.name; inp.setAttribute('aria-label', 'Household name'); inp.style.width = 'auto';
+        const sv = document.createElement('button'); sv.type = 'submit'; sv.className = 'nb'; sv.textContent = 'Save';
+        w.append(inp, sv);
+        w.addEventListener('submit', async e => {
+          e.preventDefault(); const n = inp.value.trim(); if(!n){ msg('Give the household a name.'); return; }
+          try{ const u = await window.claude.use('user'); await u.renameHousehold(n); msg('Saved.'); }catch(er){ msg('Could not rename the household: ' + er.message); }
+        });
+        row('Household', w, 'The household this account belongs to.');
+        const cw = document.createElement('span'); cw.style.display = 'inline-flex'; cw.style.gap = '10px'; cw.style.alignItems = 'center';
+        const code = document.createElement('code'); code.className = 'role-chip'; code.style.letterSpacing = '.12em'; code.textContent = hh.code || '–';
+        const nc = document.createElement('button'); nc.type = 'button'; nc.className = 'nb'; nc.textContent = 'New code'; nc.style.whiteSpace = 'nowrap';
+        nc.addEventListener('click', async () => {
+          try{ const u = await window.claude.use('user'); code.textContent = await u.newJoinCode(); msg('A new code was made. The old one no longer works.'); }catch(er){ msg('Could not make a new code: ' + er.message); }
+        });
+        cw.append(code, nc);
+        row('Join code', cw, 'Someone new creates an account, chooses "Ask to join an existing household" and types this code. They can use the app once you give them a role below.');
+        const m = document.createElement('p'); m.id = 'hhMsg'; m.className = 'row-hint'; m.setAttribute('aria-live', 'polite'); box.appendChild(m);
+      }else{ const n = document.createElement('span'); n.textContent = hh.name; row('Household', n, 'The household this account belongs to.'); }
+    }
     const chip = document.createElement('span'); chip.className = 'role-chip'; chip.textContent = r[0]; row('Your role', chip, r[1]);
     const mine = SH.myId && K.items.find(i => i.userId === SH.myId);
     if(mine){ const pn = document.createElement('span'); pn.textContent = mine.name; row('Your Person object', pn, 'An object of class Person, linked to your account.'); }
@@ -40,7 +65,7 @@
       const list = document.createElement('div');
       const people = SH.people || [];
       if(SH.people === null){ const q = document.createElement('p'); q.className = 'row-hint'; q.textContent = 'Loading…'; list.appendChild(q); }
-      else if(!people.length){ const q = document.createElement('p'); q.className = 'row-hint'; q.textContent = 'No other people yet. Invite people from the share menu in claude.ai.'; list.appendChild(q); }
+      else if(!people.length){ const q = document.createElement('p'); q.className = 'row-hint'; q.textContent = window.HEARTHLOG_HOST === 'supabase' ? 'No other people yet. They join with the household\'s join code (admins see it above).' : 'No other people yet. Invite people from the share menu in claude.ai.'; list.appendChild(q); }
       people.forEach(u => {
         const d = document.createElement('div'); d.className = 'row';
         const l = document.createElement('div'); const a = document.createElement('div'); a.className = 'row-label'; a.textContent = u.name || 'Unnamed user'; l.appendChild(a); d.appendChild(l);
@@ -58,7 +83,7 @@
       });
       box.appendChild(list);
     }
-    const note = document.createElement('p'); note.className = 'row-hint'; note.textContent = 'Viewers can read, Editors can also write objects, Admins can also change the structure. People are invited, and given a sharing level, from the share menu in claude.ai. A role you set here can only lower what someone can do in the app; it cannot raise it above their sharing level.'; box.appendChild(note);
+    const note = document.createElement('p'); note.className = 'row-hint'; note.textContent = window.HEARTHLOG_HOST === 'supabase' ? 'Viewers can read, Editors can also write objects, Admins can also change the structure and give people their role. "Not set" means no access.' : 'Viewers can read, Editors can also write objects, Admins can also change the structure. People are invited, and given a sharing level, from the share menu in claude.ai. A role you set here can only lower what someone can do in the app; it cannot raise it above their sharing level.'; box.appendChild(note);
   }
   const snapData = sn => { try{ if(!sn) return null; if(typeof sn.exists === 'function' ? !sn.exists() : sn.exists === false) return null; const d = typeof sn.data === 'function' ? sn.data() : sn.data; return d && Array.isArray(d.list) ? d : null; }catch(e){ return null; } };
   function applyShared(key, list){
