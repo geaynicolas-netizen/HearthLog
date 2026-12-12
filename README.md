@@ -29,5 +29,14 @@ One-time setup:
    - Secrets: add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` with the two values. (Never put them in this repo.)
    - Deploy a new function named **gcal** with the code from `supabase/functions/gcal/index.ts` (the dashboard editor works; or `supabase functions deploy gcal --no-verify-jwt`).
    - In the function's settings, switch **Verify JWT** (Enforce JWT verification) **off**. Google's return to the function carries no Hearthlog sign-in; the function checks the sign-in itself.
-4. In Hearthlog, as an admin: Calendar, **Connect Google Calendar**, choose the family Google account, Allow. You come back to Hearthlog and the events appear. **Disconnect** is next to the status line.
+4. In Hearthlog, as an admin: Calendar, **Connect Google Calendar**, choose the family Google account, Allow. You come back to Hearthlog and the **Calendars** window opens. **Disconnect** is next to the status line.
+
+### Several calendars (personal and household)
+
+The connected Google account can show more than its own calendar:
+
+- **Household calendar**: use the "Family" calendar of a Google family group, or create one in Google Calendar (Other calendars, +, Create new calendar, "Household") and share it with the other adult with "Make changes to events". No new Google account is needed.
+- **Someone else's personal calendar**: they open their Google Calendar settings, choose their calendar, "Share with specific people", and add the connected account. "See all event details" shows their events; "See only free/busy" shows only "Busy" blocks (good for private calendars, since the tablet is seen by everyone).
+
+Then in Hearthlog, Calendar, **Calendars** (admins): tick the calendars to show, write whose each one is (for example a name, or "Household"), and mark where new events go. Every device then shows them in their own colours, with buttons to show everyone or one calendar. When adding an event you can choose the calendar.
 

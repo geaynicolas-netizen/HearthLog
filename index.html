@@ -439,6 +439,20 @@ body.bg-mood,body.bg-wall{background:#e4ebe7}
 
 /* ---------- google calendar ---------- */
 .gcal-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+.gcal-cals{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 14px}
+.gcal-cals[hidden]{display:none}
+.gcal-cal{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid rgba(60,90,75,.22);background:rgba(255,255,255,.7);font:inherit;font-size:.9rem;color:var(--ink);cursor:pointer}
+.gcal-cal[aria-pressed="true"]{background:#e3f0e8;border-color:#33704f}
+.gcal-dot{width:12px;height:12px;border-radius:50%;flex:none;background:var(--accent)}
+.gc-pick{display:grid;gap:8px;max-height:52vh;overflow:auto;padding:2px}
+.gc-row{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;padding:10px 12px;border-radius:14px;border:1px solid rgba(60,90,75,.18);background:rgba(255,255,255,.7)}
+.gc-row input[type=checkbox]{width:22px;height:22px;margin:0;accent-color:#33704f}
+.gc-row .gc-name{display:flex;align-items:center;gap:8px;font-weight:600}
+.gc-row .gc-more{grid-column:2;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.gc-row .gc-more input.txt{min-height:40px;width:min(220px, 60vw);padding:8px 14px}
+.gc-row .gc-def{display:inline-flex;align-items:center;gap:6px;min-height:40px}
+.gc-row .gc-def input{width:20px;height:20px;accent-color:#33704f}
+.gc-row[data-off] .gc-more{display:none}
 .evchip{display:block;margin-top:3px;padding:2px 6px;font-size:.76rem;line-height:1.3;background:rgba(51,112,79,.14);border-left:3px solid var(--accent);border-radius:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .evchip.more{background:none;border-left-color:transparent;color:var(--muted);font-style:italic}
 .allday-strip{padding:8px 18px 10px;background:rgba(255,255,255,.9);border:1px solid var(--glass-edge);border-bottom:0}
@@ -1090,8 +1104,10 @@ dialog .txt{min-width:0;width:100%}
       <div class="gcal-bar">
         <button class="nb primary" type="button" id="gcalConnect">Connect Google Calendar</button>
         <span class="muted small" id="gcalStatus" aria-live="polite"></span>
+        <button class="nb" type="button" id="gcalPick" hidden>Calendars</button>
         <button class="nb" type="button" id="gcalDisconnect" hidden>Disconnect</button>
       </div>
+      <div class="gcal-cals" id="gcalCals" role="group" aria-label="Show calendars" hidden></div>
       <div id="calBody"></div>
 
       <div class="cal-extras">
@@ -1577,7 +1593,18 @@ dialog .txt{min-width:0;width:100%}
     <label class="field"><span class="row-label">Name</span><input class="txt" id="evName" type="text" maxlength="60" required></label>
     <label class="field"><span class="row-label">Date</span><input class="txt" id="evDate" type="date" required></label>
     <label class="field" id="evTimeWrap"><span class="row-label">Time (optional)</span><input class="txt" id="evTime" type="time"></label>
+    <label class="field" id="evCalWrap" hidden><span class="row-label">Google calendar</span><select class="txt" id="evCal"></select></label>
     <div class="dlg-foot"><button class="nb" type="button" id="evCancel">Cancel</button><button class="nb primary" type="submit">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="gcCalDlg" aria-labelledby="gcCalTitle" style="width:min(560px, calc(100% - 32px))">
+  <form id="gcCalForm" autocomplete="off">
+    <h3 id="gcCalTitle" class="pane-title" style="margin:0">Calendars</h3>
+    <p class="dlg-hint" style="margin:0">Choose which Google calendars Hearthlog shows on every device, and whose they are. New events go to the calendar marked "New events here". Only calendars the household Google account can see are listed: to add someone's calendar, they share it with that account in Google Calendar.</p>
+    <div class="gc-pick" id="gcCalList"><p class="dlg-hint">Loading…</p></div>
+    <p class="dlg-hint" id="gcCalMsg" aria-live="polite"></p>
+    <div class="dlg-foot"><button class="nb" type="button" id="gcCalCancel">Cancel</button><button class="nb primary" type="submit" id="gcCalSave">Save</button></div>
   </form>
 </dialog>
 
@@ -3800,10 +3827,28 @@ dialog .txt{min-width:0;width:100%}
   }
 
   // ---------- Google Calendar connection ----------
-  const GC = {mcp: null, on: false, state: 'idle', msg: '', events: [], range: '', pending: '', up: [], bd: [], sideOk: false, bdOk: false, email: '', canManage: false};
+  const GC = {mcp: null, on: false, state: 'idle', msg: '', events: [], range: '', pending: '', up: [], bd: [], sideOk: false, bdOk: false, email: '', canManage: false, cals: [], filter: ''};
   // Supabase version: one Google Calendar for the whole household, connected by an admin (see supabase-adapter.js)
   const GC_SB = window.HEARTHLOG_HOST === 'supabase';
   if(!GC_SB){ try{ GC.on = localStorage.getItem('hearthbook-gcal-on') === '1'; }catch(e){} }
+  try{ GC.filter = localStorage.getItem('hearthbook-gcal-filter') || ''; }catch(e){}
+  // the household's calendars (Supabase version): label, colour, and a filter to show one of them
+  const GC_PALETTE = ['#7fb69a', '#8fb3d9', '#e0a982', '#c39bd3', '#e3c66f', '#e59a9a'];
+  const gcCalOf = id => GC.cals.find(c => c.id === id) || null;
+  const gcColor = id => { const i = GC.cals.findIndex(c => c.id === id), c = GC.cals[i]; return (c && c.color) || GC_PALETTE[(i < 0 ? 0 : i) % GC_PALETTE.length]; };
+  const gcTint = (hex, a) => { const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || ''); return m ? `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${a})` : ''; };
+  const gcShown = ev => !GC.filter || !ev.cal || ev.cal === GC.filter;
+  function gcSetCals(list){
+    GC.cals = Array.isArray(list) ? list : [];
+    if(GC.filter && !gcCalOf(GC.filter)) GC.filter = '';
+  }
+  function gcPaintCals(){
+    const box = document.getElementById('gcalCals'); if(!box) return;
+    box.hidden = !(GC_SB && GC.on && GC.cals.length > 1);
+    if(box.hidden){ box.innerHTML = ''; return; }
+    const chip = (id, label, color) => `<button type="button" class="gcal-cal" data-gc-filter="${esc(id)}" aria-pressed="${GC.filter === id}">${color ? `<span class="gcal-dot" style="background:${esc(color)}"></span>` : ''}${esc(label)}</button>`;
+    box.innerHTML = chip('', 'Everyone', '') + GC.cals.map(c => chip(c.id, c.label || 'Calendar', gcColor(c.id))).join('');
+  }
   const GC_SEEDS = new Set(['Family dinner|2026-12-11', 'Dentist|2026-12-14', 'Parent evening|2026-12-17', 'Sister|2000-12-14', 'Dad|2000-12-21', 'Best friend|2000-01-02']);
   const pad2 = n => String(n).padStart(2, '0');
   const isoDay = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
@@ -3844,7 +3889,9 @@ dialog .txt{min-width:0;width:100%}
         allDay: (!!s.date && !s.dateTime) || start.length <= 10,
         start,
         end: en.dateTime || en.date || '',
-        type: e.eventType || 'DEFAULT'
+        type: e.eventType || 'DEFAULT',
+        cal: e.calendarId || '',
+        busy: !!e.busyOnly
       };
     }).filter(Boolean);
   }
@@ -3877,6 +3924,8 @@ dialog .txt{min-width:0;width:100%}
     el.textContent = GC.on || GC.state !== 'idle' ? text[GC.state] : text.idle;
     btn.textContent = 'Connect Google Calendar'; btn.hidden = !!GC.on;
     { const d = document.getElementById('gcalDisconnect'); if(d) d.hidden = !(GC_SB && GC.on && GC.canManage); }
+    { const pk = document.getElementById('gcalPick'); if(pk) pk.hidden = !(GC_SB && GC.on && GC.canManage); }
+    gcPaintCals();
     { const r = document.getElementById('gcalRefresh'); if(r){ r.hidden = !GC.on; r.classList.toggle('spin', GC.state === 'loading'); r.onclick = () => btn.click(); } }
   }
   function gcFail(err){
@@ -3905,13 +3954,16 @@ dialog .txt{min-width:0;width:100%}
     document.querySelectorAll('.evchip, .allday-strip').forEach(n => n.remove());
     if(!GC.events.length) return;
     const by = {};
-    GC.events.forEach(ev => gcDays(ev).forEach(k => (by[k] = by[k] || []).push(ev)));
+    GC.events.filter(gcShown).forEach(ev => gcDays(ev).forEach(k => (by[k] = by[k] || []).push(ev)));
     const mk = ev => {
       const c = document.createElement('div');
       c.className = 'evchip';
       const t = gcTimeOf(ev);
       c.textContent = (t ? t + ' ' : '') + ev.name;
-      c.title = c.textContent;
+      const cal = ev.cal && gcCalOf(ev.cal);
+      c.title = c.textContent + (cal && GC.cals.length > 1 ? ' · ' + (cal.label || 'Calendar') : '');
+      if(cal && GC.cals.length > 1){ const col = gcColor(ev.cal); c.style.borderLeftColor = col; c.style.background = gcTint(col, .2) || ''; }
+      if(ev.busy) c.style.fontStyle = 'italic';
       return c;
     };
     if(view === 'day'){
@@ -3957,7 +4009,7 @@ dialog .txt{min-width:0;width:100%}
     ]);
     if(up.status === 'fulfilled'){
       GC.up = gcNorm(up.value).filter(e => e.type !== 'BIRTHDAY').map(e => ({
-        it: {id: e.id, name: e.name, time: gcTimeOf(e), g: true},
+        it: {id: e.id, name: e.name, time: gcTimeOf(e), g: true, cal: e.cal},
         d: e.allDay ? dayFromISO(e.start) : startOfDay(new Date(e.start))
       })).filter(r => r.d >= t);
       GC.sideOk = true;
@@ -3979,7 +4031,7 @@ dialog .txt{min-width:0;width:100%}
       let st = null;
       try{ st = g && await g.status(); }catch(e){ gcFail(e); gcStatus(); return; }
       if(!st){ GC.state = 'na'; gcStatus(); return; }
-      GC.canManage = !!st.canManage; GC.email = st.email || '';
+      GC.canManage = !!st.canManage; GC.email = st.email || ''; gcSetCals(st.calendars);
       if(!st.connected){
         if(st.canManage){
           GC.state = 'loading'; gcStatus(); document.getElementById('gcalStatus').textContent = 'Opening Google…';
@@ -4004,11 +4056,67 @@ dialog .txt{min-width:0;width:100%}
     (async () => {
       const g = await getMcp(); if(!g) return;
       let st; try{ st = await g.status(); }catch(e){ return; }
-      GC.canManage = !!st.canManage; GC.email = st.email || '';
-      if(st.connected){ GC.on = true; GC.range = ''; await Promise.all([gcLoad(), gcLoadSide()]); CW.ok = false; try{ loadWeekGcal(); }catch(e){} }
+      GC.canManage = !!st.canManage; GC.email = st.email || ''; gcSetCals(st.calendars);
+      if(st.connected){
+        GC.on = true; GC.range = ''; gcStatus(); await Promise.all([gcLoad(), gcLoadSide()]); CW.ok = false; try{ loadWeekGcal(); }catch(e){}
+        const fresh = GC.cals.length <= 1 && (!GC.cals[0] || GC.cals[0].id === 'primary');
+        if(back === 'connected' && GC.canManage && fresh) gcOpenPicker();
+      }
       else if(back && back !== 'connected'){ GC.state = 'error'; GC.msg = back === 'cancelled' ? 'Google Calendar was not connected: the Google page was closed or not allowed.' : 'Google Calendar could not be connected. Try again.'; }
       gcStatus();
     })();
+    document.getElementById('gcalCals').addEventListener('click', e => {
+      const b = e.target.closest('[data-gc-filter]'); if(!b) return;
+      GC.filter = b.dataset.gcFilter;
+      try{ localStorage.setItem('hearthbook-gcal-filter', GC.filter); }catch(e){}
+      gcPaintCals(); paintGcal(); renderSide();
+    });
+    const cd = document.getElementById('gcCalDlg'), cl = document.getElementById('gcCalList'), cm = document.getElementById('gcCalMsg');
+    let pickAll = [];
+    const roleText = r => r === 'owner' ? '' : r === 'writer' ? 'Shared with you' : r === 'reader' ? 'Read only' : r === 'freeBusyReader' ? 'Busy times only' : '';
+    function paintPick(){
+      if(!pickAll.length){ cl.innerHTML = '<p class="dlg-hint">This Google account has no calendars.</p>'; return; }
+      cl.innerHTML = pickAll.map((c, i) => {
+        const cur = gcCalOf(c.id) || (c.primary && gcCalOf('primary')), on = !!cur, canWrite = c.accessRole === 'owner' || c.accessRole === 'writer';
+        const def = cur && cur.writeDefault && canWrite;
+        return `<div class="gc-row" data-i="${i}"${on ? '' : ' data-off'}>
+          <input type="checkbox" class="gc-on" id="gcOn${i}" ${on ? 'checked' : ''} aria-label="Show ${esc(c.name || 'calendar')}">
+          <label class="gc-name" for="gcOn${i}"><span class="gcal-dot" style="background:${esc(c.color || GC_PALETTE[i % GC_PALETTE.length])}"></span>${esc(c.name || 'Calendar')}${c.primary ? ' <span class="muted small">(main)</span>' : ''}${roleText(c.accessRole) ? ` <span class="muted small">${roleText(c.accessRole)}</span>` : ''}</label>
+          <div class="gc-more">
+            <label class="gc-def" style="gap:8px">Whose <input class="txt gc-label" type="text" maxlength="40" value="${esc(cur && cur.label && cur.label !== 'Calendar' ? cur.label : (c.name && !/@/.test(c.name) ? c.name : ''))}" aria-label="Whose calendar ${esc(c.name || '')} is" placeholder="Name or Household"></label>
+            ${canWrite ? `<label class="gc-def"><input type="radio" name="gcDef" class="gc-defin" ${def ? 'checked' : ''}> New events here</label>` : ''}
+          </div></div>`;
+      }).join('');
+      if(!cl.querySelector('.gc-defin:checked')){ const f = [...cl.querySelectorAll('.gc-row:not([data-off]) .gc-defin')][0]; if(f) f.checked = true; }
+    }
+    cl.addEventListener('change', e => {
+      if(!e.target.classList.contains('gc-on')) return;
+      const row = e.target.closest('.gc-row'); row.toggleAttribute('data-off', !e.target.checked);
+      const d = row.querySelector('.gc-defin'); if(d && !e.target.checked && d.checked){ d.checked = false; const f = cl.querySelector('.gc-row:not([data-off]) .gc-defin'); if(f) f.checked = true; }
+    });
+    async function gcOpenPicker(){
+      cm.textContent = ''; cl.innerHTML = '<p class="dlg-hint">Loading…</p>'; cd.showModal();
+      try{ const g = await getMcp(); pickAll = await g.calendars(); paintPick(); }
+      catch(e){ cl.innerHTML = ''; cm.textContent = (e && e.hint) || 'Could not load the calendars.'; }
+    }
+    window.gcOpenPicker = gcOpenPicker;
+    document.getElementById('gcalPick').addEventListener('click', gcOpenPicker);
+    document.getElementById('gcCalCancel').addEventListener('click', () => cd.close());
+    document.getElementById('gcCalForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const list = [...cl.querySelectorAll('.gc-row')].filter(r => !r.hasAttribute('data-off')).map(r => {
+        const c = pickAll[+r.dataset.i], d = r.querySelector('.gc-defin');
+        return {id: c.id, label: r.querySelector('.gc-label').value.trim() || c.name || 'Calendar', color: c.color || '', writeDefault: !!(d && d.checked), busyOnly: c.accessRole === 'freeBusyReader'};
+      });
+      if(!list.length){ cm.textContent = 'Choose at least one calendar.'; return; }
+      const save = document.getElementById('gcCalSave'); save.disabled = true; cm.textContent = 'Saving…';
+      try{
+        const g = await getMcp(); gcSetCals(await g.setCalendars(list));
+        cd.close();
+        GC.range = ''; gcStatus(); await Promise.all([gcLoad(), gcLoadSide()]); CW.ok = false; try{ loadWeekGcal(); }catch(e){}
+      }catch(err){ cm.textContent = (err && err.hint) || 'Could not save the calendars.'; }
+      finally{ save.disabled = false; }
+    });
     const dd = document.getElementById('gcDisDlg');
     document.getElementById('gcalDisconnect').addEventListener('click', () => {
       document.getElementById('gcDisWhat').textContent = 'Hearthlog stops reading ' + (GC.email || 'the household Google Calendar') + ' on every device. Nothing is deleted in Google Calendar. An admin can connect it again later.';
@@ -4018,7 +4126,7 @@ dialog .txt{min-width:0;width:100%}
     document.getElementById('gcDisOk').addEventListener('click', async () => {
       dd.close();
       try{ const g = await getMcp(); await g.disconnect(); }catch(e){ gcFail(e); gcStatus(); return; }
-      GC.on = false; GC.state = 'idle'; GC.email = ''; GC.events = []; GC.up = []; GC.bd = []; GC.range = ''; GC.sideOk = GC.bdOk = false;
+      GC.on = false; GC.state = 'idle'; GC.email = ''; GC.events = []; GC.up = []; GC.bd = []; GC.range = ''; GC.sideOk = GC.bdOk = false; GC.cals = []; GC.filter = '';
       CW.gcal = []; CW.ok = false;
       gcStatus(); paintGcal(); renderSide(); try{ renderCharWeek(); }catch(e){}
     });
@@ -6455,7 +6563,7 @@ dialog .txt{min-width:0;width:100%}
       const synced = EV_VIEW ? false : kind === 'events' ? GC.sideOk : kind === 'birthdays' ? GC.bdOk : false;
       if(synced){
         rows = rows.filter(r => !GC_SEEDS.has(`${r.it.name}|${r.it.date}`));
-        (kind === 'events' ? GC.up : GC.bd).forEach(r => rows.push(r));
+        (kind === 'events' ? GC.up.filter(r => gcShown(r.it)) : GC.bd).forEach(r => rows.push(r));
       }
       // one row per birthday: the same first name on the same day is a duplicate (contacts, Google Calendar and added ones alike)
       // the same day plus a matching first name is a duplicate, also when written "Anna's birthday", "Annan syntymäpäivä" or "Birthday: Anna Smith"
@@ -6491,6 +6599,12 @@ dialog .txt{min-width:0;width:100%}
     evDate.value = new Date().toLocaleDateString('en-CA');
     evTime.value = '';
     document.getElementById('evTimeWrap').hidden = evKind === 'birthdays';
+    // which household Google calendar the event goes to (when there is more than one that takes events)
+    { const w = document.getElementById('evCalWrap'), sel = document.getElementById('evCal');
+      const can = GC_SB && GC.on ? GC.cals.filter(c => !c.busyOnly) : [];
+      w.hidden = can.length < 2;
+      const pick = (gcCalOf(GC.filter) && !gcCalOf(GC.filter).busyOnly && GC.filter) || ((can.find(c => c.writeDefault) || can[0] || {}).id) || '';
+      sel.innerHTML = can.map(c => `<option value="${esc(c.id)}"${c.id === pick ? ' selected' : ''}>${esc(c.label || 'Calendar')}</option>`).join(''); }
     evDlg.showModal();
     evName.focus();
   }));
@@ -6505,15 +6619,17 @@ dialog .txt{min-width:0;width:100%}
     saveEv();
     evDlg.close();
     renderSide();
-    gcCreateFor(evKind, item);
+    const evCalWrap = document.getElementById('evCalWrap');
+    gcCreateFor(evKind, item, evCalWrap.hidden ? '' : document.getElementById('evCal').value);
   });
   // an event added here is also created in Google Calendar
-  async function gcCreateFor(kind, item){
+  async function gcCreateFor(kind, item, calendarId){
     const say = t => { const el = document.getElementById('gcalStatus'); if(el){ el.textContent = t; clearTimeout(say.t); say.t = setTimeout(() => { try{ gcStatus(); }catch(e){} }, 6000); } };
     try{
       const mcp = await getMcp();
       if(!mcp){ return; }
       const input = {summary: item.name, description: 'Added from Hearthlog'};
+      if(calendarId) input.calendarId = calendarId;
       if(kind !== 'birthdays' && item.time){
         const [h, m] = item.time.split(':').map(Number), end = pad2((h + 1) % 24) + ':' + pad2(m);
         input.startTime = item.date + 'T' + item.time + ':00'; input.endTime = (h + 1 >= 24 ? isoDay(addDays(dayFromISO(item.date), 1)) : item.date) + 'T' + end + ':00';

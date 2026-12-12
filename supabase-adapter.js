@@ -235,13 +235,19 @@
       location.href = url;
     },
     disconnect: () => gcalCall({action: 'disconnect'}),
+    // every calendar the household account can see, and the household's choice of which to show
+    calendars: async () => (await gcalCall({action: 'calendars'})).items || [],
+    setCalendars: async list => (await gcalCall({action: 'setCalendars', calendars: list})).calendars || [],
     async callTool(server, tool, input){
       if(server !== 'Google Calendar'){ const e = new Error(server + ' is not available here.'); e.code = 'server_not_connected'; throw e; }
       input = input || {};
       if(tool === 'list_events'){
         const out = await gcalCall({action: 'list', timeMin: moment(input.startTime), timeMax: moment(input.endTime), orderBy: input.orderBy, maxResults: input.pageSize,
           eventTypes: (input.eventType || []).map(t => String(t).toLowerCase())});
-        return {payload: {items: (out.items || []).map(e => ({...e, eventType: String(e.eventType || 'default').toUpperCase()}))}};
+        let items = (out.items || []).map(e => ({...e, eventType: String(e.eventType || 'default').toUpperCase()}));
+        // the same birthday can sit in several calendars: keep one
+        if((input.eventType || []).length){ const seen = new Set(); items = items.filter(e => { const k = (e.summary || '') + '|' + ((e.start && (e.start.date || e.start.dateTime)) || '').slice(0, 10); if(seen.has(k)) return false; seen.add(k); return true; }); }
+        return {payload: {items}};
       }
       if(tool === 'create_event'){
         const day = s => String(s || '').slice(0, 10);
@@ -249,7 +255,7 @@
         if(input.allDay){ ev.start = {date: day(input.startTime)}; ev.end = {date: day(input.endTime)}; }
         else{ ev.start = {dateTime: input.startTime, timeZone: tz()}; ev.end = {dateTime: input.endTime, timeZone: tz()}; }
         if(Array.isArray(input.recurrenceData)) ev.recurrence = input.recurrenceData;
-        return {payload: (await gcalCall({action: 'create', event: ev})).event};
+        return {payload: (await gcalCall({action: 'create', event: ev, calendarId: input.calendarId || ''})).event};
       }
       const e = new Error('Not available here.'); e.code = 'not_in_manifest'; throw e;
     }

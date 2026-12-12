@@ -1,7 +1,8 @@
 -- Hearthlog on Supabase: the household's Google Calendar connection.
 -- Run this once in Supabase: SQL Editor -> New query -> paste -> Run (after docs.sql).
--- An admin connects one Google account for the whole household; every signed-in member then sees
--- its calendar (the tablet too), and admins and editors can add events to it.
+-- An admin connects one Google account for the whole household and picks which of its calendars to show
+-- (its own, a shared Household or Family calendar, calendars other people shared with it). Every signed-in
+-- member then sees them (the tablet too), and admins and editors can add events to them.
 -- These tables are read and written only by the "gcal" edge function (service role).
 -- Nobody signed in to the app can read them, so the Google keys never reach a browser.
 
@@ -12,8 +13,10 @@ create table if not exists gcal_connection (
   access_token  text,
   expires_at    timestamptz,
   connected_by  uuid references auth.users(id) on delete set null,
-  connected_at  timestamptz not null default now()
+  connected_at  timestamptz not null default now(),
+  calendars     jsonb not null default '[]'   -- which calendars Hearthlog shows: [{id, label, color, writeDefault}]
 );
+alter table gcal_connection add column if not exists calendars jsonb not null default '[]';
 
 create table if not exists gcal_oauth_states (           -- short-lived: one row per "Connect" press
   state      text primary key,
