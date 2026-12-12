@@ -2,7 +2,15 @@
 
 Hearthlog is a shared household database and dashboard for one family (2 adults, 2 kids). It is built like a small M-Files: everything is an object with a class, and the class decides which properties the object has. Each family member uses it on their own phone and computer, signed in with their own profile (own account). A shared household tablet is only an idea for now: if one is added, it would get a "Household" account of its own (and maybe later a quick "who's using it" switch with a PIN).
 
-It started as a single-file claude.ai artifact (`index.html`, about 7,000 lines, plain HTML/CSS/JS, no framework). It is now being moved to **Supabase (Postgres)**, hosted on **GitHub Pages** from this repo. Keep the artifact version working until the Supabase version is ready; the family switches over only then.
+It started as a single-file claude.ai artifact (plain HTML/CSS/JS, no framework). It now runs on **Supabase (Postgres)**, hosted on **GitHub Pages** from this repo, and is split into several files (see "Files" below). The claude.ai artifact is frozen: it cannot run the split files and is no longer updated.
+
+## Files
+
+- `index.html`: a small shell. It loads `supabase-adapter.js`, then fetches the parts fresh (so no device keeps stale copies after an update) and starts them.
+- `css/app.css`: all styling. (A few small style additions still live in the code, next to what they style.)
+- `html/pages.html`: the page layout: menu, pages, dialogs.
+- `js/*.js`: the code, one file per area (`core`, `structure`, `mdc`, `knowledge`, `calendar`, `fellowship`, `journey`, `sharing`, one per profession ...). They are **one program**: `index.html` joins them in the order of its `CODE` list and runs them together, so they share all names, exactly as when they were one file. Keep that order; a new file must be added to `CODE`. In the browser's developer tools the code shows as `hearthlog.js`, with a `// ===== js/<file>.js =====` line where each file starts.
+- Test locally through a small web server (for example `python3 -m http.server`), not by opening the file: the parts are fetched.
 
 ## Terms (use them exactly)
 
@@ -37,7 +45,7 @@ It started as a single-file claude.ai artifact (`index.html`, about 7,000 lines,
 
 ## How the Supabase version runs (phase 1)
 
-- `index.html` is the same file as the claude.ai artifact. Its first script loads `supabase-adapter.js` only when it is not running inside claude.ai.
+- `index.html` loads `supabase-adapter.js` first (only when it is not running inside claude.ai).
 - `supabase-adapter.js` provides the claude.ai calls the app expects (`claude.use('db')`, `use('user')`, `use('downloads')`) on top of Supabase: email and password sign-in, roles in `members`, and the app's documents in the `docs` table (one row per path, live updates). New people wait as "pending" until an admin gives them a role.
 - Google Calendar: `use('gcal')` talks to the edge function `supabase/functions/gcal` (one household Google account, connected by an admin; tokens and the chosen calendars in table `gcal_connection`, which only the function can read). The admin picks which of that account's calendars to show (Calendar, Calendars): each has a label (whose it is), a colour, and one is the default for new events; free/busy-only calendars show as "Busy". It accepts the same `callTool('Google Calendar', 'list_events' | 'create_event', ...)` input as the claude.ai connector. Setup steps are in README.md.
 - Google Drive and the Claude features (chat, recipe finder, icon and background generation) were removed. `use('mcp')` and `use('sample')` return nothing outside claude.ai.

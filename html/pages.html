@@ -1,0 +1,887 @@
+<!-- Hearthlog: the page layout (menu, pages, dialogs). index.html loads it. -->
+<svg class="mood" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="30%" r="75%">
+      <stop offset="0" stop-color="#f8f9f5"/>
+      <stop offset=".55" stop-color="#d6e1db"/>
+      <stop offset="1" stop-color="#adc2b8"/>
+    </radialGradient>
+    <radialGradient id="vignette" cx="50%" cy="45%" r="70%">
+      <stop offset=".6" stop-color="#2f4339" stop-opacity="0"/>
+      <stop offset="1" stop-color="#2f4339" stop-opacity=".22"/>
+    </radialGradient>
+    <linearGradient id="ridgeFar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a7bdb2"/>
+      <stop offset="1" stop-color="#8ea597"/>
+    </linearGradient>
+    <linearGradient id="ridgeMid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7b9287"/>
+      <stop offset="1" stop-color="#5f786c"/>
+    </linearGradient>
+    <linearGradient id="ridgeNear" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a6357"/>
+      <stop offset="1" stop-color="#2c3f36"/>
+    </linearGradient>
+    <filter id="soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3"/></filter>
+    <filter id="haze" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="22"/></filter>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="table" tableValues="0 .3"/></feComponentTransfer>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#glow)"/>
+  <circle cx="1080" cy="250" r="260" fill="#ffffff" opacity=".45" filter="url(#haze)"/>
+
+  <!-- topographic contours, like a survey map -->
+  <g fill="none" stroke="#ffffff" stroke-width="1.2" opacity=".22">
+    <ellipse cx="620" cy="300" rx="60"  ry="40"/>
+    <ellipse cx="620" cy="300" rx="110" ry="72"/>
+    <ellipse cx="620" cy="300" rx="170" ry="110"/>
+    <ellipse cx="620" cy="300" rx="240" ry="156"/>
+    <ellipse cx="620" cy="300" rx="320" ry="208"/>
+    <ellipse cx="620" cy="300" rx="410" ry="266"/>
+    <ellipse cx="1200" cy="640" rx="70"  ry="46"/>
+    <ellipse cx="1200" cy="640" rx="140" ry="92"/>
+    <ellipse cx="1200" cy="640" rx="220" ry="144"/>
+    <ellipse cx="1200" cy="640" rx="310" ry="200"/>
+  </g>
+
+  <!-- layered ridges, soft and receding -->
+  <path d="M0 520 C200 470 300 500 480 455 S760 470 900 440 S1250 470 1600 420 V900 H0Z" fill="url(#ridgeFar)" filter="url(#soft)" opacity=".9"/>
+  <path d="M0 600 C220 560 380 600 560 570 S900 560 1080 590 S1400 560 1600 580 V900 H0Z" fill="url(#ridgeMid)" filter="url(#soft)" opacity=".92"/>
+  <path d="M0 720 C260 680 420 730 640 700 S1000 690 1200 730 S1500 700 1600 720 V900 H0Z" fill="url(#ridgeNear)" filter="url(#soft)" opacity=".95"/>
+
+  <!-- fine contour lines across the ridges -->
+  <g fill="none" stroke="#ffffff" stroke-width="1" opacity=".12">
+    <path d="M0 560 C220 520 380 560 560 530 S900 520 1080 550 S1400 520 1600 540"/>
+    <path d="M0 660 C260 620 420 670 640 640 S1000 630 1200 670 S1500 640 1600 660"/>
+  </g>
+
+  <rect width="1600" height="900" fill="url(#vignette)"/>
+  <rect width="1600" height="900" fill="#ffffff" filter="url(#grain)" opacity=".5"/>
+</svg>
+
+<svg class="wall" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <pattern id="stones" width="240" height="120" patternUnits="userSpaceOnUse">
+      <rect width="240" height="120" fill="#6f675c"/>
+      <rect x="2" y="2" width="116" height="54" rx="3" fill="#b9b09f"/>
+      <rect x="122" y="2" width="116" height="54" rx="3" fill="#aba392"/>
+      <rect x="62" y="62" width="116" height="54" rx="3" fill="#c2b9a8"/>
+      <rect x="-58" y="62" width="116" height="54" rx="3" fill="#ada393"/>
+      <rect x="182" y="62" width="116" height="54" rx="3" fill="#b5ab9a"/>
+    </pattern>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="table" tableValues="0 .22"/></feComponentTransfer>
+    </filter>
+  </defs>
+
+  <!-- stone blocks -->
+  <rect width="1600" height="900" fill="url(#stones)"/>
+  <rect width="1600" height="900" fill="#ffffff" filter="url(#grain)" opacity=".6"/>
+
+  <!-- damp stains -->
+  <ellipse cx="1200" cy="260" rx="180" ry="120" fill="#4d4a40" opacity=".14"/>
+  <ellipse cx="380" cy="640" rx="220" ry="150" fill="#4d4a40" opacity=".12"/>
+
+  <!-- chipped and broken stone -->
+  <polygon points="700,420 738,404 756,442 722,466" fill="#8b8275"/>
+  <polygon points="700,420 738,404 745,412 712,428" fill="#e4ddcf" opacity=".7"/>
+  <polygon points="1020,540 1066,528 1080,566 1040,584" fill="#8b8275"/>
+  <polygon points="1020,540 1066,528 1072,534 1034,548" fill="#e4ddcf" opacity=".7"/>
+  <polygon points="300,180 340,168 352,200 318,214" fill="#8b8275"/>
+  <polygon points="1340,700 1380,688 1392,720 1356,736" fill="#8b8275"/>
+
+  <!-- main crack, with a light edge beside it -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M822 0 L792 120 L842 210 L802 300 L862 390 L822 470 L882 560 L842 680 L872 900" stroke="#3a352d" stroke-width="5"/>
+    <path d="M825 0 L795 120 L845 210 L805 300 L865 390 L825 470 L885 560 L845 680 L875 900" stroke="#fbf8f0" stroke-width="2" opacity=".45"/>
+
+    <!-- branches -->
+    <path d="M842 210 L930 180 L1010 200 L1060 150" stroke="#3a352d" stroke-width="3.5"/>
+    <path d="M802 300 L700 330 L640 300 L580 340" stroke="#3a352d" stroke-width="3.5"/>
+    <path d="M862 390 L960 420 L1040 380 L1120 410 L1180 380" stroke="#3a352d" stroke-width="3"/>
+    <path d="M822 470 L740 500 L700 560" stroke="#3a352d" stroke-width="3"/>
+    <path d="M882 560 L980 600 L1020 680" stroke="#3a352d" stroke-width="3"/>
+    <path d="M640 300 L610 220 L560 180" stroke="#3a352d" stroke-width="2.5"/>
+    <path d="M1040 380 L1060 300 L1110 260" stroke="#3a352d" stroke-width="2.5"/>
+    <path d="M700 560 L640 620 L600 700" stroke="#3a352d" stroke-width="2"/>
+
+    <!-- hairline cracks -->
+    <path d="M1180 380 L1230 350 L1270 360" stroke="#3a352d" stroke-width="1.5"/>
+    <path d="M560 180 L520 150 L470 160" stroke="#3a352d" stroke-width="1.5"/>
+    <path d="M1020 680 L1070 720 L1100 790" stroke="#3a352d" stroke-width="1.5"/>
+    <path d="M600 700 L560 740 L520 800" stroke="#3a352d" stroke-width="1.5"/>
+  </g>
+</svg>
+
+<svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7fb3d0"/>
+      <stop offset=".5" stop-color="#cfe4ec"/>
+      <stop offset="1" stop-color="#eef4f1"/>
+    </linearGradient>
+    <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6f9a5a"/>
+      <stop offset="1" stop-color="#3d6a35"/>
+    </linearGradient>
+    <symbol id="pine" viewBox="0 0 40 80">
+      <path d="M20 0 L33 28 H26 L37 50 H28 L40 80 H0 L12 50 H3 L14 28 H7 Z" fill="currentColor"/>
+    </symbol>
+    <filter id="haze" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="12"/></filter>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#sky)"/>
+
+  <!-- clouds -->
+  <ellipse cx="420" cy="90" rx="170" ry="34" fill="#ffffff" opacity=".75"/>
+  <ellipse cx="640" cy="70" rx="120" ry="30" fill="#ffffff" opacity=".7"/>
+  <ellipse cx="1100" cy="120" rx="210" ry="36" fill="#ffffff" opacity=".7"/>
+  <ellipse cx="1420" cy="70" rx="130" ry="28" fill="#ffffff" opacity=".6"/>
+
+  <!-- far snowy peaks -->
+  <polygon points="780,330 930,190 1060,330" fill="#b9cad4"/>
+  <polygon points="905,215 930,190 960,225 945,232 930,222 912,235" fill="#ffffff" opacity=".9"/>
+  <polygon points="1080,330 1240,220 1400,330" fill="#a9bcc8"/>
+  <polygon points="1215,240 1240,220 1265,248 1248,252" fill="#ffffff" opacity=".9"/>
+
+  <!-- tall spire on a distant ridge -->
+  <rect x="832" y="220" width="12" height="110" fill="#e7edf0"/>
+  <polygon points="832,220 838,196 844,220" fill="#e7edf0"/>
+
+  <!-- left cliff range -->
+  <polygon points="0,40 180,10 330,60 460,170 620,260 760,320 620,340 400,300 200,300 0,330" fill="#6f6d66"/>
+  <polygon points="60,110 200,80 300,120 240,150 120,140" fill="#f1f5f7" opacity=".85"/>
+  <polygon points="330,150 470,190 430,250 360,210" fill="#e9eef1" opacity=".7"/>
+  <polygon points="0,200 120,170 260,230 300,300 0,330" fill="#7a766d"/>
+
+  <!-- right ridges -->
+  <polygon points="1000,360 1180,290 1330,300 1600,240 1600,380 1200,380" fill="#8ea3ad"/>
+  <polygon points="1300,330 1600,300 1600,420 1280,420" fill="#7d9199" opacity=".9"/>
+
+  <!-- valley mist -->
+  <ellipse cx="800" cy="380" rx="760" ry="60" fill="#ffffff" opacity=".45" filter="url(#haze)"/>
+
+  <!-- castle on the hill -->
+  <path d="M720 420 Q820 330 930 390 L960 430 H700Z" fill="#8aa77f"/>
+  <rect x="790" y="320" width="120" height="92" fill="#d7d2c4"/>
+  <rect x="770" y="300" width="28" height="112" fill="#cfcabb"/>
+  <rect x="902" y="300" width="28" height="112" fill="#cfcabb"/>
+  <rect x="830" y="290" width="40" height="120" fill="#e1dccd"/>
+  <polygon points="770,300 784,272 798,300" fill="#8e6a52"/>
+  <polygon points="902,300 916,272 930,300" fill="#8e6a52"/>
+  <polygon points="830,290 850,256 870,290" fill="#8e6a52"/>
+  <rect x="840" y="340" width="20" height="36" fill="#6d7a80"/>
+  <!-- town wall -->
+  <path d="M560 430 Q700 400 760 420 L760 452 Q640 440 560 462Z" fill="#b8b09c" opacity=".9"/>
+  <path d="M960 420 Q1080 400 1180 430 L1180 462 Q1080 440 960 452Z" fill="#b8b09c" opacity=".8"/>
+
+  <!-- rolling green hills -->
+  <path d="M0 430 Q300 380 600 440 T1200 430 T1600 420 V900 H0Z" fill="#8fb07c"/>
+  <path d="M0 500 Q400 460 800 500 T1600 490 V900 H0Z" fill="url(#grass)"/>
+
+  <!-- distant trees in the valley -->
+  <use href="#pine" x="600" y="410" width="22" height="44" style="color:#4f7a4a"/>
+  <use href="#pine" x="680" y="420" width="18" height="36" style="color:#5a8552"/>
+  <use href="#pine" x="1040" y="425" width="20" height="40" style="color:#4f7a4a"/>
+  <use href="#pine" x="1120" y="430" width="16" height="32" style="color:#5a8552"/>
+
+  <!-- left forest -->
+  <use href="#pine" x="0"   y="300" width="70" height="140" style="color:#2c4f35"/>
+  <use href="#pine" x="70"  y="380" width="56" height="112" style="color:#3a6240"/>
+  <use href="#pine" x="150" y="360" width="64" height="128" style="color:#2c4f35"/>
+  <use href="#pine" x="230" y="430" width="46" height="92"  style="color:#3a6240"/>
+  <use href="#pine" x="300" y="400" width="58" height="116" style="color:#2c4f35"/>
+
+  <!-- right forest -->
+  <use href="#pine" x="1400" y="300" width="70" height="150" style="color:#2c4f35"/>
+  <use href="#pine" x="1330" y="400" width="52" height="104" style="color:#3a6240"/>
+  <use href="#pine" x="1260" y="380" width="64" height="128" style="color:#2c4f35"/>
+  <use href="#pine" x="1180" y="450" width="44" height="88"  style="color:#3a6240"/>
+  <use href="#pine" x="1500" y="420" width="56" height="112" style="color:#3a6240"/>
+
+  <!-- split-rail fence -->
+  <g stroke="#7a5a3a" stroke-width="7" stroke-linecap="round" fill="none">
+    <path d="M420 600 L1000 580"/>
+    <path d="M420 630 L1000 610"/>
+    <path d="M440 600 V650 M620 592 V644 M800 585 V636 M980 580 V630"/>
+  </g>
+
+  <!-- foreground path -->
+  <path d="M380 900 C470 780 620 760 720 700 C820 640 900 620 1000 600 L1040 612 C940 650 840 690 760 740 C660 800 560 840 500 900Z" fill="#8c7a62" opacity=".85"/>
+  <path d="M420 900 C500 800 640 770 740 710" stroke="#a8956f" stroke-width="8" stroke-dasharray="18 12" fill="none" opacity=".6"/>
+
+  <!-- foreground grass and shadow -->
+  <path d="M0 700 Q200 660 420 700 T900 720 T1600 690 V900 H0Z" fill="#4d7a3e" opacity=".8"/>
+  <path d="M1150 640 L1600 620 V900 H1000 Q1100 760 1150 640Z" fill="#2b4129" opacity=".55"/>
+
+  <!-- rider on horseback -->
+  <g fill="#5b3d24">
+    <ellipse cx="560" cy="700" rx="70" ry="36"/>
+    <path d="M618 672 Q640 610 668 596 L684 608 Q664 630 648 680Z"/>
+    <ellipse cx="684" cy="604" rx="22" ry="14" transform="rotate(-18 684 604)"/>
+    <path d="M520 720 L508 780 M536 720 L528 784 M592 720 L600 782 M610 718 L624 780" stroke="#4a3019" stroke-width="9" stroke-linecap="round"/>
+  </g>
+  <g fill="#25302a">
+    <path d="M552 630 L580 610 L598 668 L560 690Z"/>
+    <circle cx="574" cy="604" r="12"/>
+    <path d="M548 636 L520 690 L534 694 L562 644Z"/>
+  </g>
+  <ellipse cx="545" cy="652" rx="20" ry="26" fill="#8a6a3c" opacity=".9"/>
+</svg>
+<div class="veil" aria-hidden="true"></div>
+
+<header class="menubar">
+  <nav class="menu" aria-label="Main menu">
+    <ul class="tabs" role="tablist" id="tabs">
+      <li><button class="tab" role="tab" id="tab-character" aria-controls="panel-character" aria-selected="true" data-tab="character">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2L12 4l8.5 7.2"/><path d="M5.5 9.8V20h13V9.8"/><path d="M10 20v-5.5h4V20"/></svg>
+        <span class="label">Fellowship</span></button></li>
+      <li><button class="tab" role="tab" id="tab-journey" aria-controls="panel-journey" aria-selected="false" tabindex="-1" data-tab="journey">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18c3-1 4-5 7-5s4 4 7 4 3-6 4-8"/><circle cx="3" cy="18" r="1.2"/><path d="M21 9l-1.5 1.5M21 9l-2-.2"/></svg>
+        <span class="label">Journey</span></button></li>
+      <li><button class="tab" role="tab" id="tab-calendar" aria-controls="panel-calendar" aria-selected="false" tabindex="-1" data-tab="calendar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="1.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+        <span class="label">Calendar</span></button></li>
+      <li><button class="tab" role="tab" id="tab-knowledge" aria-controls="panel-knowledge" aria-selected="false" tabindex="-1" data-tab="knowledge">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5C4.7 20 4 19.3 4 18.5z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z"/></svg>
+        <span class="label">Knowledge</span></button></li>
+      <li><button class="tab" role="tab" id="tab-professions" aria-controls="panel-professions" aria-selected="false" tabindex="-1" data-tab="professions">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="1.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18"/></svg>
+        <span class="label">Professions</span></button></li>
+      <li><button class="tab" role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" tabindex="-1" data-tab="settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M2.8 12h2.4M18.8 12h2.4M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7"/></svg>
+        <span class="label">Settings</span></button></li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+  <section class="panel active" role="tabpanel" id="panel-character" aria-labelledby="tab-character">
+    <div class="frame">
+      <button type="button" class="fs-btn" id="fsBtn" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <div class="char-sheet">
+      <div class="right-cont" id="Right_cont">
+      <aside class="char-col" aria-label="Body stats">
+        <div class="char-name-wrap"><div class="char-name-head"><label class="char-lbl" for="chName">Household</label><span class="char-actions"><span class="muted small" id="chHint" aria-live="polite"></span><button class="nb primary" type="button" id="chToggle">Save</button></span></div><input class="txt char-name" id="chName" type="text" maxlength="24" placeholder="Your name"></div>
+        <div class="char-week" id="charWeek"></div>
+        <div class="char-top" id="charTop" aria-label="Professions"></div>
+        <div class="char-stat"><span class="char-lbl">Height</span><span class="char-val"><input class="txt" id="chHeight" type="number" min="0" max="260" inputmode="decimal" placeholder="0"><em>cm</em></span></div>
+        <div class="char-stat"><span class="char-lbl">Weight</span><span class="char-val"><input class="txt" id="chWeight" type="number" min="0" max="400" inputmode="decimal" placeholder="0"><em>kg</em></span></div>
+        <div class="char-stat"><span class="char-lbl">Age</span><span class="char-val"><input class="txt" id="chAge" type="number" min="0" max="120" inputmode="numeric" placeholder="0"><em>yrs</em></span></div>
+        <div class="char-stat"><span class="char-lbl">BMI</span><span class="char-val"><strong id="chBmi">&ndash;</strong></span></div>
+      </aside>
+      </div>
+      <div class="char-cont" id="Char_cont">
+      <div class="paperdoll">
+      <div class="slots slots-left" id="slotsLeft" role="group" aria-label="Item slots, left"></div>
+      <div class="art-card" id="portrait" role="button" tabindex="0" title="Click to change picture" aria-label="Household picture. Press to change it.">
+        <div id="portraitEmpty" class="portrait-empty"><span>No picture yet</span><span class="muted small">Add one in Settings, Household</span></div>
+        <img id="charPhoto" class="char-photo" alt="Your household" hidden>
+        <input type="file" id="charPhotoInput" accept="image/*" hidden>
+        <span class="muted small" id="photoMsg" aria-live="polite"></span>
+      </div>
+      <div class="slots slots-right" id="slotsRight" role="group" aria-label="Item slots, right"></div>
+      </div>
+      <div class="char-wk-tl" id="charWeekTl" aria-label="Timeline of this week"></div>
+      <div class="char-main" id="charMain"></div>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" role="tabpanel" id="panel-journey" aria-labelledby="tab-journey">
+    <div class="frame">
+      <p class="panel-sub">Placeholder</p>
+      <div class="placeholder">This page is empty for now.</div>
+    </div>
+  </section>
+
+  <section class="panel" role="tabpanel" id="panel-calendar" aria-labelledby="tab-calendar">
+    <div class="frame">
+      <div class="cal-bar">
+        <div class="cal-nav">
+          <button class="nb cal-refresh" type="button" id="gcalRefresh" aria-label="Refresh from Google Calendar" title="Refresh from Google Calendar" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
+          <button class="nb" id="calPrev" type="button" aria-label="Previous">&lsaquo; Prev</button>
+          <button class="nb" id="calToday" type="button">Today</button>
+          <button class="nb" id="calNext" type="button" aria-label="Next">Next &rsaquo;</button>
+          <h3 class="cal-title" id="calTitle" aria-live="polite"></h3>
+        </div>
+        <label class="cal-who" id="calWhoWrap" hidden><span class="row-label">Calendar of</span><select class="txt" id="calWho" aria-label="Whose calendar to show"></select></label>
+        <div class="seg" role="group" aria-label="Calendar view">
+          <button type="button" data-view="day" aria-pressed="false">Daily</button>
+          <button type="button" data-view="week" aria-pressed="false">Weekly</button>
+          <button type="button" data-view="month" aria-pressed="true">Monthly</button>
+        </div>
+      </div>
+      <div class="gcal-bar">
+        <button class="nb primary" type="button" id="gcalConnect">Connect Google Calendar</button>
+        <span class="muted small" id="gcalStatus" aria-live="polite"></span>
+        <button class="nb" type="button" id="gcalPick" hidden>Calendars</button>
+        <button class="nb" type="button" id="gcalDisconnect" hidden>Disconnect</button>
+      </div>
+      <div class="gcal-cals" id="gcalCals" role="group" aria-label="Show calendars" hidden></div>
+      <div id="calBody"></div>
+
+      <div class="cal-extras">
+        <section class="side-card" aria-labelledby="evTitle">
+          <div class="side-head">
+            <span class="bday-ico" id="evIcon" aria-hidden="true"><svg viewBox="0 0 64 64">
+              <circle cx="32" cy="35" r="20" fill="#efefef" stroke="#262626" stroke-width="3"/>
+              <path d="M32 35 V23 M32 35 L41 40" stroke="#262626" stroke-width="3" stroke-linecap="round"/>
+              <rect x="20" y="7" width="6" height="10" rx="3" fill="#8c8c8c"/>
+              <rect x="38" y="7" width="6" height="10" rx="3" fill="#8c8c8c"/>
+              <circle cx="56" cy="10" r="2.6" fill="none" stroke="#8c8c8c" stroke-width="2"/>
+              <path d="M8 50 V56 M5 53 H11" stroke="#8c8c8c" stroke-width="2" stroke-linecap="round"/>
+            </svg></span>
+            <h3 class="side-title" id="evTitle">Upcoming events</h3>
+            <button class="nb add-ev" type="button" data-add="events" aria-label="Add event">+</button>
+          </div>
+          <ul class="side-list" id="list-events"></ul>
+          <p class="side-note">Events you add here, plus Google Calendar when connected.</p>
+        </section>
+
+        <section class="side-card" aria-labelledby="bdTitle">
+          <div class="side-head">
+            <span class="bday-ico" id="bdIcon" aria-hidden="true"><svg viewBox="0 0 64 64">
+              <path d="M9 55 H55" stroke="#262626" stroke-width="3" stroke-linecap="round"/>
+              <rect x="14" y="34" width="36" height="18" rx="4" fill="#efefef" stroke="#262626" stroke-width="2.5"/>
+              <path d="M40 35 H46 Q50 35 50 39 V48 Q50 52 46 52 H40Z" fill="#bdbdbd"/>
+              <path d="M14 42 Q21 46 28 42 T42 42 T50 42" fill="none" stroke="#262626" stroke-width="2"/>
+              <rect x="20" y="24" width="24" height="10" rx="3" fill="#efefef" stroke="#262626" stroke-width="2.5"/>
+              <path d="M26 24 V16 M32 24 V14 M38 24 V16" stroke="#262626" stroke-width="2.5" stroke-linecap="round"/>
+              <ellipse cx="26" cy="12" rx="2" ry="3" fill="#8c8c8c"/>
+              <ellipse cx="32" cy="10" rx="2" ry="3" fill="#8c8c8c"/>
+              <ellipse cx="38" cy="12" rx="2" ry="3" fill="#8c8c8c"/>
+              <circle cx="56" cy="10" r="2.6" fill="none" stroke="#8c8c8c" stroke-width="2"/>
+            </svg></span>
+            <h3 class="side-title" id="bdTitle">Birthdays</h3>
+            <button class="nb add-ev" type="button" data-add="birthdays" aria-label="Add birthday">+</button>
+          </div>
+          <ul class="side-list" id="list-birthdays"></ul>
+          <p class="side-note">Contacts with the birthday toggle on, plus birthdays added here.</p>
+        </section>
+
+        <section class="side-card" aria-labelledby="spTitle">
+          <div class="side-head">
+            <span class="bday-ico" id="spIcon" aria-hidden="true"><svg viewBox="0 0 64 64">
+              <circle cx="32" cy="34" r="21" fill="#efefef" stroke="#262626" stroke-width="3"/>
+              <path d="M32 24 L41 31 L37.5 42 H26.5 L23 31 Z" fill="#8c8c8c" stroke="#262626" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M32 24 V14 M41 31 L51 28 M37.5 42 L44 51 M26.5 42 L20 51 M23 31 L13 28" stroke="#262626" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              <circle cx="56" cy="10" r="2.6" fill="none" stroke="#8c8c8c" stroke-width="2"/>
+              <path d="M8 10 V18 M4 14 H12" stroke="#8c8c8c" stroke-width="2" stroke-linecap="round"/>
+            </svg></span>
+            <h3 class="side-title" id="spTitle">Sports events</h3>
+            <button class="nb add-ev" type="button" data-add="sports" aria-label="Add sports event">+</button>
+          </div>
+          <ul class="side-list" id="list-sports"></ul>
+          <p class="side-note">Sports events you add here.</p>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" role="tabpanel" id="panel-knowledge" aria-labelledby="tab-knowledge">
+    <div class="frame">
+      <div class="k-head">
+        <div>
+          <p class="panel-sub" id="kSub">Items grouped by category</p>
+        </div>
+        <div class="k-actions">
+          <button class="nb nb-add" type="button" id="btnNewDoc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Create document</button>
+          <button class="nb" type="button" id="btnNewCat">Add New Category</button>
+        </div>
+      </div>
+      <div class="k-stat" id="kStat"></div>
+      <div class="k-search"><input class="txt" id="kSearch" type="search" placeholder="Search knowledge" aria-label="Search knowledge" autocomplete="off"></div>
+      <div id="kTree"></div>
+    </div>
+  </section>
+
+  <section class="panel" role="tabpanel" id="panel-professions" aria-labelledby="tab-professions">
+    <div class="frame">
+      <div class="k-head">
+        <div><p class="panel-sub" id="pSub" style="margin:0"></p></div>
+        
+      </div>
+      <div class="prof-grid" id="profGrid"></div>
+      <div class="prof-detail" id="profDetail" hidden></div>
+      <div id="charProf" hidden></div>
+    </div>
+  </section>
+
+  <section class="panel" role="tabpanel" id="panel-settings" aria-labelledby="tab-settings">
+    <div class="frame">
+      <div class="settings">
+        <nav class="cats" aria-label="Setting categories">
+          <div class="cat-group" role="group" aria-label="User settings">
+            <h4 class="cat-group-title">User</h4>
+            <button class="cat" type="button" aria-pressed="true" data-cat="character">Household</button>
+            <button class="cat" type="button" aria-pressed="false" data-cat="units">Units</button>
+            <button class="cat" type="button" aria-pressed="false" data-cat="professions">Professions</button>
+          </div>
+          <div class="cat-group cat-admin" id="catAdmin" role="group" aria-label="Admin settings">
+            <h4 class="cat-group-title">Admin</h4>
+            <button class="cat" type="button" aria-pressed="false" data-cat="assets">Page Assets</button>
+            <button class="cat" type="button" aria-pressed="false" data-cat="metadata" hidden>Metadata</button>
+            <button class="cat" type="button" aria-pressed="false" data-cat="database">Database</button>
+            <button class="cat" type="button" aria-pressed="false" data-cat="backup">Backup</button>
+            <button class="cat" type="button" aria-pressed="false" data-cat="access">Access</button>
+          </div>
+        </nav>
+        <div>
+          <section class="pane" id="cat-professions">
+            <h3 class="pane-title">Professions</h3>
+            <p class="row-hint" style="margin:0 0 6px">Changes apply right away.</p>
+            <div class="sec-head"><h4 class="icon-group-title">Professions</h4><button class="nb sec-add" type="button" data-add-prof="secondary" aria-label="Add profession">+</button></div>
+            <div id="profPrimary" hidden></div>
+            <div id="profSecondary"></div>
+          </section>
+
+          <section class="pane" id="cat-metadata">
+            <h3 class="pane-title">Metadata</h3>
+            <p class="row-hint" style="margin:0 0 6px">Object types hold classes, and each class sets the properties its items can have. Changes apply right away.</p>
+            <div class="sec-head"><h4 class="icon-group-title">Clean up</h4><button class="nb" type="button" id="cleanUnused" aria-label="Delete unused document types, classes and properties">Delete unused</button></div>
+            <p class="row-hint" id="cleanNote" style="margin:0 0 6px">Deletes document types, classes and properties that no item uses. Items and their values are not touched.</p>
+            <div class="sec-head"><h4 class="icon-group-title">Object types and classes</h4><button class="nb sec-add" type="button" id="otAdd" aria-label="Add object type" title="Add object type">+</button></div>
+            <div id="otList"></div>
+            <div class="sec-head"><h4 class="icon-group-title">Properties</h4><button class="nb sec-add" type="button" id="mfAdd" aria-label="Add property">+</button></div>
+            <div id="mfList"></div>
+            <div class="sec-head"><h4 class="icon-group-title">Classes</h4><button class="nb sec-add" type="button" id="clsAdd" aria-label="Add class" title="Add class">+</button></div>
+            <div id="clsList"></div>
+          </section>
+
+          <section class="pane" id="cat-database">
+            <h3 class="pane-title">Database</h3>
+            <p class="row-hint" style="margin:0 0 6px">Object Type -&gt; Class -&gt; Property. Add a property to a class to have it shown on the Object's Metadata card.</p>
+            <div class="db-tabs" role="tablist" aria-label="Database sections">
+              <button class="db-tab" type="button" role="tab" aria-selected="true" data-db-tab="structure">Structure</button>
+              <button class="db-tab" type="button" role="tab" aria-selected="false" data-db-tab="cls">Classes</button>
+              <button class="db-tab" type="button" role="tab" aria-selected="false" data-db-tab="props">Properties</button>
+              <button class="db-tab" type="button" role="tab" aria-selected="false" data-db-tab="vl">Value lists</button>
+              <button class="db-tab" type="button" role="tab" aria-selected="false" data-db-tab="wf">Workflows</button>
+              <button class="db-tab" type="button" role="tab" aria-selected="false" data-db-tab="mod">Modules</button>
+              <button class="db-tab" type="button" role="tab" aria-selected="false" data-db-tab="nacl">NACLs</button>
+              <button class="db-tab" type="button" role="tab" aria-selected="false" data-db-tab="objects">All objects</button>
+            </div>
+            <div class="db-sec" id="dbSecStructure">
+              <div class="db-split db-one">
+                <div class="db-tree">
+                  <div class="sec-head db-sthead"><h4 class="icon-group-title" style="margin:0">Object types and classes</h4><span class="db-sbtns"><button class="nb db-sbtn" type="button" id="dbSysTog" aria-pressed="false">Hide system properties</button><button class="nb db-sbtn" type="button" id="dbOtAdd">+ Object type</button></span></div>
+                  <div id="dbTree"></div>
+                </div>
+              </div>
+            </div>
+            <div class="db-sec" id="dbSecCls" hidden>
+              <div class="sec-head"><h4 class="icon-group-title" style="margin:0">Classes</h4><button class="nb" type="button" id="dbClsAdd">New class</button></div>
+              <p class="row-hint" style="margin:4px 0 8px">Every class in the database. Click a row to edit it. Add properties to a class with + Property in Structure.</p>
+              <div class="db-filter"><input class="txt" id="dbCQ" type="search" placeholder="Search classes" aria-label="Search classes"></div><div id="dbClsList"></div>
+            </div>
+            <div class="db-sec" id="dbSecProps" hidden>
+              <div class="sec-head"><h4 class="icon-group-title" style="margin:0">Property definitions</h4><button class="nb" type="button" id="dbPropAdd2">New property</button></div>
+              <p class="row-hint" style="margin:4px 0 8px">Every property in the database. Click a row to edit it. Put a property on a class with + Property on the class in Structure.</p>
+              <div class="db-filter"><input class="txt" id="dbPQ" type="search" placeholder="Search properties" aria-label="Search properties"></div><div id="dbPropList"></div>
+            </div>
+            <div class="db-sec" id="dbSecVl" hidden>
+            <div class="sec-head"><h4 class="icon-group-title">Value lists</h4><button class="nb sec-add" type="button" id="vlAdd" aria-label="Add value list">+</button></div>
+            <p class="row-hint" style="margin:0 0 6px">A value list is a set of allowed values. Give a property the type Value list to let people pick from one.</p>
+            <div id="vlList"></div>
+            </div>
+            <div class="db-sec" id="dbSecWf" hidden>
+            <div class="sec-head"><h4 class="icon-group-title">Workflows</h4><button class="nb sec-add" type="button" id="wfAdd" aria-label="Add workflow" title="Add workflow">+</button></div>
+            <p class="row-hint" style="margin:0 0 6px">A workflow is a set of states. Every class has one workflow.</p>
+            <div id="wfList"></div>
+            </div>
+            <div class="db-sec" id="dbSecMod" hidden>
+              <div class="sec-head"><h4 class="icon-group-title" style="margin:0">Modules</h4></div>
+              <p class="row-hint" style="margin:4px 0 8px">Each profession is a module. Give a class its module in the class window (Classes tab or Edit in Structure).</p>
+              <div id="dbModList"></div>
+            </div>
+            <div class="db-sec" id="dbSecNacl" hidden>
+              <div class="sec-head"><h4 class="icon-group-title" style="margin:0">Named access control lists</h4><button class="nb" type="button" id="dbNaclAdd">New NACL</button></div>
+              <p class="row-hint" style="margin:4px 0 8px">Pick a NACL on a class in Structure. Admins can always see and change everything. These rules are applied by the app, not by the database itself.</p>
+              <div id="dbNacls"></div>
+            </div>
+            <div class="db-sec" id="dbSecObjects" hidden>
+              <div class="sec-head"><h4 class="icon-group-title" style="margin:0">All objects</h4><button class="db-rm" type="button" id="dbPurge" style="font-size:.85em;padding:5px 14px">Purge all objects</button></div>
+              <div id="dbStats" class="db-stats"></div>
+              <div class="db-filter">
+                <input class="txt" id="dbQ" type="search" placeholder="Search name or ID" aria-label="Search objects">
+                <select class="txt" id="dbFOt" aria-label="Filter by object type"></select>
+                <select class="txt" id="dbFCls" aria-label="Filter by class"></select>
+              </div>
+              <div id="dbObjs"></div>
+            </div>
+          </section>
+
+          <section class="pane" id="cat-access">
+            <h3 class="pane-title">Access</h3>
+            <p class="row-hint" style="margin:0 0 6px">Who you are in this shared Hearthbook, and what you can change.</p>
+            <div id="accessBody"></div>
+          </section>
+
+          <section class="pane" id="cat-backup">
+            <h3 class="pane-title">Backup</h3>
+            <p class="row-hint" style="margin:0 0 6px">Save a copy of everything to a file on this device, or bring a copy back.</p>
+            <div class="row">
+              <div><div class="row-label">Export everything to a file</div><div class="row-hint">The shared database and your own data, in one file. Keep it somewhere safe as a backup.</div></div>
+              <div class="row-end"><button class="nb" type="button" id="xpSave">Export</button></div>
+            </div>
+            <div class="row admin-only-row">
+              <div><div class="row-label">Import an export file</div><div class="row-hint">Replaces the shared database and your own data with the file's contents. Admins only.</div></div>
+              <div class="row-end"><input type="file" id="xpFile" accept="application/json,.json" hidden><button class="nb" type="button" id="xpPick">Choose file</button><button class="nb danger" type="button" id="xpGo" hidden>Yes, replace everything</button></div>
+            </div>
+            <p class="muted small" id="xpMsg" aria-live="polite"></p>
+          </section>
+
+          <section class="pane active" id="cat-character">
+            <h3 class="pane-title">Household</h3>
+            <div class="row">
+              <div><div class="row-label">Household name</div><div class="row-hint">Used as the family's heading across the app</div></div>
+              <div class="row-end"><span class="muted small" id="hhMsg" aria-live="polite"></span><input class="txt" id="householdInput" type="text" placeholder="e.g. The Household" maxlength="40"><button class="nb round" type="button" id="hhToggle" aria-label="Edit household name">Edit</button></div>
+            </div>
+            <div class="row">
+              <div><div class="row-label">Household image</div><div class="row-hint">The picture shown on the Household page</div><span class="muted small" id="photoMsgS" aria-live="polite"></span></div>
+              <div class="row-end"><span class="char-thumb" id="chThumb"></span><button class="nb" type="button" id="chImgBtn">Change household image</button></div>
+            </div>
+            <div class="row" hidden>
+              <div><div class="row-label">Family members</div><div class="row-hint">Separate names with commas</div></div>
+              <input class="txt" id="membersInput" type="text" placeholder="Two adults, two kids" maxlength="120">
+            </div>
+            <div class="sec-head"><h4 class="icon-group-title">Family members</h4><button class="nb sec-add" type="button" id="memberAdd" aria-label="Add family member">+</button></div>
+            <div id="memberList"></div>
+            <div class="row">
+              <div><div class="row-label">Item slots</div><div class="row-hint">Between 1 and 8 slots around the picture</div></div>
+              <div class="row-end"><button class="nb round" type="button" id="slotMinus" aria-label="Fewer slots">&minus;</button><strong id="slotCount">8</strong><button class="nb round" type="button" id="slotPlus" aria-label="More slots">+</button></div>
+            </div>
+            <h4 class="icon-group-title">Slots</h4>
+            <div id="slotList"></div>
+          </section>
+
+
+          <section class="pane" id="cat-units">
+            <h3 class="pane-title">Units</h3>
+            <div class="row">
+              <div><div class="row-label">Distance</div><div class="row-hint">Kilometres or miles</div></div>
+              <div class="seg" role="group" aria-label="Distance unit">
+                <button type="button" aria-pressed="true" data-unit="km">Metric</button>
+                <button type="button" aria-pressed="false" data-unit="mi">Imperial</button>
+              </div>
+            </div>
+            <div class="row">
+              <div><div class="row-label">Temperature</div><div class="row-hint">Celsius or Fahrenheit</div></div>
+              <div class="seg" role="group" aria-label="Temperature unit">
+                <button type="button" aria-pressed="true" data-unit="c">Celsius</button>
+                <button type="button" aria-pressed="false" data-unit="f">Fahrenheit</button>
+              </div>
+            </div>
+            <div class="row">
+              <div><div class="row-label">Weight</div><div class="row-hint">Kilograms or pounds</div></div>
+              <div class="seg" role="group" aria-label="Weight unit">
+                <button type="button" aria-pressed="true" data-unit="kg">Kilograms</button>
+                <button type="button" aria-pressed="false" data-unit="lb">Pounds</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="pane" id="cat-assets">
+            <h3 class="pane-title">Page Assets</h3>
+            <div class="asset-tabs" role="group" aria-label="Asset categories">
+              <button type="button" class="cat-pill" aria-pressed="true" data-asset="bg">Background</button>
+              <button type="button" class="cat-pill" aria-pressed="false" data-asset="icons">Icons</button>
+              <button type="button" class="cat-pill" aria-pressed="false" data-asset="colours">Colours</button>
+            </div>
+            <div class="asset-pane active" id="asset-bg">
+            <div class="row">
+              <div class="bg-wrap">
+                <div class="row-label">Backgrounds</div>
+                <div class="row-hint">The primary background is a two-colour gradient. Secondary backgrounds sit on top of it, each with its own opacity.</div>
+                <div class="sec-head"><h4 class="icon-group-title">Primary background</h4></div>
+                <div id="bgPrimary" class="bg-grad">
+                  <span class="bg-thumb" id="bgGradThumb"></span>
+                  <label class="bg-color"><span class="muted small">Colour 1</span><input type="color" id="bgC1" aria-label="Gradient colour 1"></label>
+                  <label class="bg-color"><span class="muted small">Colour 2</span><input type="color" id="bgC2" aria-label="Gradient colour 2"></label>
+                </div>
+                <div class="sec-head"><h4 class="icon-group-title">Secondary backgrounds</h4><button class="nb sec-add" type="button" data-bg-add="secondary" aria-label="Add secondary background">+</button></div>
+                <div id="bgSecondary"></div>
+                <input type="file" id="bgFile" accept="image/*" hidden>
+                <span class="muted small" id="bgMsg" aria-live="polite"></span>
+              </div>
+            </div>
+            </div>
+
+            <div class="asset-pane" id="asset-colours">
+              <p class="row-hint" style="margin:0 0 6px">Pick a pastel for each kind of button, and set the page colours. A change applies right away.</p>
+              <h4 class="icon-group-title">Buttons</h4>
+              <div id="btList"></div>
+              <h4 class="icon-group-title" style="margin-top:16px">Page colours</h4>
+              <div id="colList"></div>
+              <div class="sync-bar"><button class="nb" type="button" id="colReset">Reset colours</button></div>
+            </div>
+            <div class="asset-pane" id="asset-icons">
+              <div class="sync-bar"><p class="row-hint" style="margin:0">Every icon used on this page.</p></div>
+              <div id="iconGrid"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="clsDlg" aria-labelledby="clsDlgTitle">
+  <form id="clsForm" autocomplete="off" novalidate>
+    <h3 id="clsDlgTitle" class="pane-title" style="margin:0">Class</h3>
+    <div class="field" id="clsGuidWrap" hidden><span class="row-label">GUID</span><code id="clsGuid" class="guid-box"></code></div>
+    <label class="field"><span class="row-label">Class name</span><input class="txt" id="clsName" type="text" maxlength="40" required></label>
+    <label class="field"><span class="row-label">Object type</span><select class="txt" id="clsOt" required></select><span class="dlg-hint" id="clsOtHint">Every class belongs to one object type. It cannot be changed after the class is created.</span></label>
+    <label class="field"><span class="row-label">Workflow</span><select class="txt" id="clsWf" required></select><span class="dlg-hint">Every class has one workflow, which defines its states.</span></label>
+    <label class="field"><span class="row-label">Show in Knowledge under</span><select class="txt" id="clsCat"></select><span class="dlg-hint">Items of this class appear in the chosen category on the Knowledge page.</span></label>
+    <fieldset class="field" id="clsPropsWrap"><legend class="row-label">Properties on this class <span class="muted small" id="clsPropsCount" style="margin-left:6px"></span></legend><div class="cp-list" id="clsProps"></div><span class="dlg-hint">Tick the properties that objects of this class have.</span></fieldset>
+    <p class="dlg-hint" id="clsErr" role="alert" style="color:#9b3b3b" hidden></p>
+    <div class="dlg-foot"><button class="nb" type="button" id="clsDelete" hidden>Remove</button><button class="nb" type="button" id="clsCancel">Cancel</button><button class="nb primary" type="submit">Save</button></div>
+  </form>
+</dialog>
+<dialog id="otDlg" aria-labelledby="otDlgTitle">
+  <form id="otForm" autocomplete="off">
+    <h3 id="otDlgTitle" class="pane-title" style="margin:0">Object type</h3>
+    <div class="field" id="otGuidWrap" hidden><span class="row-label">GUID</span><code id="otGuid" class="guid-box"></code></div>
+    <label class="field"><span class="row-label">Object type name</span><input class="txt" id="otName" type="text" maxlength="40" required></label>
+    <p class="dlg-hint" id="otHint"></p>
+    <div class="dlg-foot"><button class="nb" type="button" id="otDelete" hidden>Remove</button><button class="nb" type="button" id="otCancel">Cancel</button><button class="nb primary" type="submit">Save</button></div>
+  </form>
+</dialog>
+<dialog id="mfDlg" aria-labelledby="mfDlgTitle">
+  <form id="mfForm" autocomplete="off">
+    <h3 id="mfDlgTitle" class="pane-title" style="margin:0">Metadata field</h3>
+    <div class="field" id="mfGuidWrap" hidden><span class="row-label">ID <strong id="mfNum"></strong> · GUID</span><code id="mfGuid" class="guid-box"></code></div>
+    <label class="field"><span class="row-label">Property name</span><input class="txt" id="mfName" type="text" maxlength="40" required></label>
+    <label class="field"><span class="row-label">Type</span><select class="txt" id="mfType"><option value="text">Text</option><option value="number">Number</option><option value="date">Date</option><option value="check">Yes / no (check box)</option><option value="list">Pick from a list</option><option value="checklist">Checklist (rows with a tick)</option></select></label>
+    <label class="field" id="mfSrcWrap" hidden><span class="row-label">Choose from</span><select class="txt" id="mfSrc"><option value="list">A value list</option><option value="object">Objects of a certain class</option></select></label>
+    <label class="field" id="mfVlWrap" hidden><span class="row-label">Value list</span><select class="txt" id="mfVl"></select></label>
+    <label class="field" id="mfObjWrap" hidden><span class="row-label">Objects of class</span><select class="txt" id="mfObjCls"></select></label>
+    <div class="field" id="mfMultiWrap" hidden><span class="row-label">Values</span><label class="mf-check"><input type="checkbox" id="mfMulti"> Allow several values</label></div>
+    <label class="field" id="mfDefWrap" hidden><span class="row-label">Default date</span><input class="txt" id="mfDef" type="date"><span class="dlg-hint">Optional. Pre-fills this property on items that have no date yet.</span></label>
+    <label class="field" id="mfCatWrap"><span class="row-label">Items come from</span><select class="txt" id="mfCat"></select></label>
+    <div class="field" id="mfShowWrap"><span class="row-label">Used by classes</span><div id="mfShow" class="muted"></div><p class="dlg-hint">Choose which classes have this property when you edit a class.</p></div>
+    <div class="dlg-foot"><button class="nb" type="button" id="mfDelete" hidden>Remove</button><button class="nb" type="button" id="mfCancel">Cancel</button><button class="nb primary" type="submit">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="vlDlg" aria-labelledby="vlDlgTitle">
+  <form id="vlForm" autocomplete="off" novalidate>
+    <h3 id="vlDlgTitle" class="pane-title" style="margin:0">Value list</h3>
+    <div class="field" id="vlGuidWrap" hidden><span class="row-label">GUID</span><code id="vlGuid" class="guid-box"></code></div>
+    <label class="field"><span class="row-label">List name</span><input class="txt" id="vlName" type="text" maxlength="40"></label>
+    <div class="field"><span class="row-label">Values</span>
+      <ul class="vl-items" id="vlItems"></ul>
+      <div class="vl-addrow"><input class="txt" id="vlNew" type="text" maxlength="60" placeholder="New value" aria-label="New value"><button class="nb nb-add" type="button" id="vlNewAdd">Add</button></div>
+      <span class="dlg-hint">Press Enter to add a value. Edit a value by typing in its box.</span>
+    </div>
+    <p class="dlg-hint" id="vlErr" role="alert" style="color:#9b3b3b" hidden></p>
+    <div class="dlg-foot"><button class="nb" type="button" id="vlDelete" hidden>Remove</button><button class="nb" type="button" id="vlCancel">Cancel</button><button class="nb primary" type="submit">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="wfDlg" aria-labelledby="wfDlgTitle">
+  <form id="wfForm" autocomplete="off" novalidate>
+    <h3 id="wfDlgTitle" class="pane-title" style="margin:0">Workflow</h3>
+    <div class="wf-cols">
+      <div class="wf-left">
+        <div class="field" id="wfGuidWrap" hidden><span class="row-label">GUID</span><code id="wfGuid" class="guid-box"></code></div>
+        <label class="field"><span class="row-label">Workflow name</span><input class="txt" id="wfName" type="text" maxlength="40"></label>
+        <div class="field"><span class="row-label">States</span>
+          <ul class="vl-items" id="wfItems"></ul>
+          <div class="vl-addrow"><input class="txt" id="wfNew" type="text" maxlength="40" placeholder="New state" aria-label="New state"><button class="nb nb-add" type="button" id="wfNewAdd">Add</button></div>
+          <span class="dlg-hint">Press Enter to add a state. Edit a state by typing in its box.</span>
+        </div>
+      </div>
+      <div class="wf-right"><span class="row-label">Workflow</span><div id="wfViz" aria-label="Visualisation of the workflow"></div></div>
+    </div>
+    <p class="dlg-hint" id="wfErr" role="alert" style="color:#9b3b3b" hidden></p>
+    <div class="dlg-foot"><button class="nb" type="button" id="wfDelete" hidden>Remove</button><button class="nb" type="button" id="wfCancel">Cancel</button><button class="nb primary" type="submit">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="icoPick" aria-labelledby="icoPickTitle" style="width:min(620px, calc(100% - 32px))">
+  <h3 id="icoPickTitle" class="pane-title" style="margin:0 0 12px">Icon</h3>
+  <div id="icoPickGrid" class="ico-pick-grid"></div>
+  <div class="dlg-foot" style="margin-top:12px"><button class="nb" type="button" id="icoPickClose">Close</button></div>
+</dialog>
+<dialog id="purgeDlg" aria-labelledby="purgeTitle">
+  <form id="purgeForm" autocomplete="off">
+    <h3 id="purgeTitle" class="pane-title" style="margin:0">Purge all objects</h3>
+    <p class="dlg-hint" id="purgeWhat" style="margin:0"></p>
+    <label class="field mf-check"><input type="checkbox" id="purgeMore" checked> Also delete family members, vehicles and devices, recipes and avatars</label>
+    <label class="field mf-check"><input type="checkbox" id="purgeFiles" checked> Also delete attached files</label>
+    <label class="field mf-check"><input type="checkbox" id="purgeBackup" checked> Save a backup file first</label>
+    <p class="dlg-hint" style="margin:0">If the backup is not saved, nothing is deleted. Object types, classes, properties, value lists, workflows, NACLs, categories and settings stay.</p>
+    <label class="field"><span class="row-label">Type PURGE to confirm</span><input class="txt" id="purgeWord" type="text" autocomplete="off"></label>
+    <p class="dlg-hint" id="purgeMsg"></p>
+    <div class="dlg-foot"><button class="nb" type="button" id="purgeCancel">Cancel</button><button class="db-rm" type="submit" style="font-size:.9em;padding:6px 16px">Delete everything</button></div>
+  </form>
+</dialog>
+<dialog id="dbPDlg" aria-labelledby="dbPDlgTitle">
+  <form id="dbPForm" autocomplete="off">
+    <h3 id="dbPDlgTitle" class="pane-title" style="margin:0">Add property</h3>
+    <label class="field"><span class="row-label">Property</span><select class="txt" id="dbPSel" required></select></label>
+    <label class="field mf-check"><input type="checkbox" id="dbPReq"> Required</label>
+    <p class="dlg-hint" id="dbPMsg"></p>
+    <div class="dlg-foot"><button class="nb" type="button" id="dbPCancel">Cancel</button><button class="nb primary" type="submit">Add</button></div>
+  </form>
+</dialog>
+<dialog id="dbDlg" aria-labelledby="dbDlgTitle">
+  <form id="dbForm" autocomplete="off">
+    <h3 id="dbDlgTitle" class="pane-title" style="margin:0">New class</h3>
+    <p class="dlg-hint" id="dbIdLine" hidden></p>
+    <label class="field"><span class="row-label">Name</span><input class="txt" id="dbName" type="text" maxlength="60" required></label>
+    <label class="field" id="dbOtWrap"><span class="row-label">Object type</span><select class="txt" id="dbOt" required></select></label>
+    <label class="field" id="dbGrpWrap"><span class="row-label">Class group</span><select class="txt" id="dbGrp"></select></label>
+    <fieldset class="field" id="dbFilesWrap" style="border:0;padding:0;margin:0"><legend class="row-label">Allow to attach files to these objects</legend><label class="mf-check" style="display:inline-flex;margin-right:16px"><input type="radio" name="dbFiles" value="yes" id="dbFilesYes"> Yes</label><label class="mf-check" style="display:inline-flex"><input type="radio" name="dbFiles" value="no" id="dbFilesNo"> No</label></fieldset>
+    <label class="field" id="dbWfWrap"><span class="row-label">Workflow</span><select class="txt" id="dbWf"></select></label>
+    <label class="field" id="dbCatWrap"><span class="row-label">Shown in Knowledge category</span><select class="txt" id="dbCat"></select></label>
+    <label class="field" id="dbModWrap"><span class="row-label">Module</span><select class="txt" id="dbMod"></select></label>
+    <label class="field" id="dbNaclWrap"><span class="row-label">NACL</span><select class="txt" id="dbNacl"></select></label>
+    <p class="dlg-hint" id="dbMsg"></p>
+    <div class="dlg-foot"><button class="nb" type="button" id="dbCancel">Cancel</button><button class="nb primary" type="submit">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="itemDlg" aria-labelledby="itemDlgTitle">
+  <form id="itemForm" autocomplete="off">
+    <h3 id="itemDlgTitle" class="pane-title" style="margin:0">Item details</h3>
+    <label class="field"><span class="row-label">Name</span><input class="txt" id="itName" type="text" maxlength="60" required></label>
+    <label class="field"><span class="row-label">Class</span><select class="txt" id="itClass"></select></label>
+    <div id="itFishInfo" hidden></div>
+    <div id="itFields"></div>
+    <div id="itSys" class="field" style="font-size:13px;color:#5a6b62"></div>
+    <div id="itDoc" hidden>
+      <label class="field"><span class="row-label">Due date</span><input class="txt" id="itDue" type="date"></label>
+    </div>
+    <div class="it-files" id="itFiles" hidden></div>
+    <div class="dlg-foot"><button class="nb" type="button" id="itCancel">Cancel</button><button class="nb primary" type="submit">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="pvDlg" class="pv-dlg" aria-labelledby="pvTitle">
+  <div class="pv-head"><h3 id="pvTitle" class="pane-title" style="margin:0"></h3><button class="nb" type="button" id="pvClose">Close</button></div>
+  <div class="pv-tabs" id="pvTabs"></div>
+  <div class="pv-body" id="pvBody"></div>
+</dialog>
+
+<dialog id="addDlg" aria-labelledby="addTitle">
+  <form id="addForm" autocomplete="off">
+    <h3 id="addTitle" class="pane-title" style="margin:0"></h3>
+    <label class="field">
+      <span class="row-label">Name</span>
+      <input class="txt" id="addName" type="text" maxlength="60" required>
+    </label>
+    <label class="field">
+      <span class="row-label" id="addParentLabel"></span>
+      <select class="txt" id="addParent"></select>
+    </label>
+    <p class="dlg-hint" id="addHint"></p>
+    <div class="dlg-foot">
+      <button class="nb" type="button" id="addCancel">Cancel</button>
+      <button class="nb primary" type="submit" id="addSave">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="evDlg" aria-labelledby="evDlgTitle">
+  <form id="evForm" autocomplete="off">
+    <h3 id="evDlgTitle" class="pane-title" style="margin:0"></h3>
+    <label class="field"><span class="row-label">Name</span><input class="txt" id="evName" type="text" maxlength="60" required></label>
+    <label class="field"><span class="row-label">Date</span><input class="txt" id="evDate" type="date" required></label>
+    <label class="field" id="evTimeWrap"><span class="row-label">Time (optional)</span><input class="txt" id="evTime" type="time"></label>
+    <label class="field" id="evCalWrap" hidden><span class="row-label">Google calendar</span><select class="txt" id="evCal"></select></label>
+    <div class="dlg-foot"><button class="nb" type="button" id="evCancel">Cancel</button><button class="nb primary" type="submit">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="gcCalDlg" aria-labelledby="gcCalTitle" style="width:min(560px, calc(100% - 32px))">
+  <form id="gcCalForm" autocomplete="off">
+    <h3 id="gcCalTitle" class="pane-title" style="margin:0">Calendars</h3>
+    <p class="dlg-hint" style="margin:0">Choose which Google calendars Hearthlog shows on every device, and whose they are. New events go to the calendar marked "New events here". Only calendars the household Google account can see are listed: to add someone's calendar, they share it with that account in Google Calendar.</p>
+    <div class="gc-pick" id="gcCalList"><p class="dlg-hint">Loading…</p></div>
+    <p class="dlg-hint" id="gcCalMsg" aria-live="polite"></p>
+    <div class="dlg-foot"><button class="nb" type="button" id="gcCalCancel">Cancel</button><button class="nb primary" type="submit" id="gcCalSave">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="gcDisDlg" aria-labelledby="gcDisTitle">
+  <form method="dialog" autocomplete="off">
+    <h3 id="gcDisTitle" class="pane-title" style="margin:0">Disconnect Google Calendar?</h3>
+    <p class="dlg-hint" id="gcDisWhat" style="margin:0"></p>
+    <div class="dlg-foot"><button class="nb" type="button" id="gcDisCancel">Cancel</button><button class="db-rm" type="button" id="gcDisOk" style="font-size:.9em;padding:6px 16px">Disconnect</button></div>
+  </form>
+</dialog>
+
+<dialog id="jrDlg" aria-labelledby="jrDlgTitle">
+  <form id="jrForm" autocomplete="off">
+    <h3 id="jrDlgTitle" class="pane-title" style="margin:0">Add</h3>
+    <label class="field"><span class="row-label">Entry</span><input class="txt" id="jrText" type="text" maxlength="120" required></label>
+    <label class="field"><span class="row-label">Date (optional)</span><input class="txt" id="jrDate" type="date"></label>
+    <label class="field" id="jrOwnerOne"><span class="row-label">Owner</span><select class="txt" id="jrOwner"></select></label>
+    <fieldset class="field jr-owners" id="jrOwnerMany" hidden><legend class="row-label">Owners</legend><div id="jrOwnerBoxes"></div></fieldset>
+    <div class="dlg-foot"><button class="nb" type="button" id="jrCancel">Cancel</button><button class="nb primary" type="submit">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="grDlg" aria-labelledby="grDlgTitle">
+  <form id="grForm" autocomplete="off">
+    <h3 id="grDlgTitle" class="pane-title" style="margin:0">Add vehicle</h3>
+    <label class="field"><span class="row-label">Name</span><input class="txt" id="grName" type="text" maxlength="60" required></label>
+    <label class="field"><span class="row-label" id="grTypeLbl">Type</span><input class="txt" id="grType" type="text" maxlength="40"></label>
+    <label class="field"><span class="row-label">Owner</span><select class="txt" id="grOwner"></select></label>
+    <label class="field"><span class="row-label">Next service or due date (optional)</span><input class="txt" id="grDue" type="date"></label>
+    <label class="field"><span class="row-label">Notes</span><input class="txt" id="grNotes" type="text" maxlength="160"></label>
+    <div class="dlg-foot"><button class="nb" type="button" id="grDelete" hidden>Remove</button><button class="nb" type="button" id="grCancel">Cancel</button><button class="nb primary" type="submit">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="memDlg" aria-labelledby="memTitleDlg">
+  <form id="memForm" autocomplete="off">
+    <h3 id="memTitleDlg" class="pane-title" style="margin:0">Add family member</h3>
+    <label class="field"><span class="row-label">Person</span><select class="txt" id="mPerson" required></select><span class="dlg-hint" id="mPersonHint">Choose from the existing persons. Create a new person in Knowledge or on the Contacts page first.</span></label>
+    <label class="field"><span class="row-label">Name</span><input class="txt" id="mName" type="text" maxlength="60" placeholder="Name of this person"><span class="dlg-hint">Changing the name renames the person everywhere.</span></label>
+    <div class="field"><span class="row-label">Icon colour</span><span style="display:flex;align-items:center;gap:14px"><span id="mAv" aria-hidden="true"></span><input type="color" id="mColor" aria-label="Background colour of the icon" style="width:48px;height:36px;padding:2px;border-radius:10px;border:1px solid #9cb9c7;background:#fff;cursor:pointer"><span class="muted small">The icon shows the person's initials on this colour.</span></span></div>
+    <label class="field"><span class="row-label">Role</span><select class="txt" id="mRole"></select></label>
+    <label class="field"><span class="row-label">Notes</span><input class="txt" id="mNotes" type="text" maxlength="120"></label>
+    <div class="dlg-foot"><button class="nb" type="button" id="mDelete" data-cfm="They are no longer shown as a family member. Their Person object and everything linked to it stay." hidden>Remove from family</button><button class="nb" type="button" id="mCancel">Cancel</button><button class="nb primary" type="submit">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="slotIconDlg" aria-labelledby="slotIconTitle">
+  <form method="dialog" onsubmit="return false">
+    <h3 id="slotIconTitle" class="pane-title" style="margin:0"></h3>
+    <div class="pick-icons" id="slotIconGrid" role="radiogroup" aria-label="Slot icon"></div>
+    <div class="dlg-foot"><button class="nb" type="button" id="slotIconCancel">Cancel</button><button class="nb" type="button" id="slotIconClear">Remove icon</button></div>
+  </form>
+</dialog>
+<dialog id="profDlg" aria-labelledby="profTitle">
+  <form id="profForm" autocomplete="off">
+    <h3 id="profTitle" class="pane-title" style="margin:0"></h3>
+    <label class="field"><span class="row-label">Name</span><input class="txt" id="pName" type="text" maxlength="40" required></label>
+    <label class="field" hidden><span class="row-label">Skill</span><input class="txt" id="pSkill" type="number" min="0" value="0"></label>
+    <label class="field" hidden><span class="row-label">Cap</span><input class="txt" id="pCap" type="number" min="1" value="300"></label>
+    <label class="field"><span class="row-label">Focus</span><input class="txt" id="pFocus" type="text" maxlength="80"></label>
+    <fieldset class="field" id="pBgWrap" hidden><legend class="row-label">Page background</legend>
+      <div class="bg-grad"><label class="bg-color"><span class="muted small">Colour 1</span><input type="color" id="pBgA" aria-label="Main background colour 1"></label><label class="bg-color"><span class="muted small">Colour 2</span><input type="color" id="pBgB" aria-label="Main background colour 2"></label></div>
+      <div class="pbg-pic"><div class="pbg-prev" id="pBgSwatch" aria-label="Background preview"></div><div class="pbg-btns"><button class="nb" type="button" id="pBgPick">Choose picture</button><button class="nb" type="button" id="pBgClear">Remove picture</button></div><span class="muted small" id="pBgName"></span></div>
+      <label class="field" id="pBgOpWrap"><span class="row-label">Picture opacity</span><span class="bg-layer-op" style="display:flex;gap:10px;align-items:center"><input type="range" id="pBgOp" min="0" max="100" step="1" style="flex:1" aria-label="Picture opacity"><span class="muted small" id="pBgOpVal"></span></span></label>
+      <input type="file" id="pBgFile" accept="image/*" hidden>
+      <p class="dlg-hint">This background is shown only while you are on this profession's page.</p>
+    </fieldset>
+    <select id="pBasis" hidden></select><span id="pBasisHint" hidden></span><span id="pBasisWrap" hidden></span>
+    <div class="field"><span class="row-label">Icon</span><div class="pick-icons" id="pIcons" role="radiogroup" aria-label="Profession icon"></div></div>
+    
+    <p class="dlg-hint" id="pDelMsg" hidden></p>
+    <div class="dlg-foot"><button class="nb danger" type="button" id="pDelete" style="margin-right:auto">Delete profession</button><button class="nb" type="button" id="pCancel">Cancel</button><button class="nb primary" type="submit">Save</button></div>
+  </form>
+</dialog>
