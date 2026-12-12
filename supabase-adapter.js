@@ -125,6 +125,35 @@
         v.querySelector('#sb-join').addEventListener('click', join);
         out(v);
       };
+      // someone invited by email (supabase/functions/invite): the invitation carries the household's name and code
+      const meta = user.user_metadata || {};
+      const invited = () => {
+        const google = (user.identities || []).some(i => i.provider === 'google');
+        const v = veil(`<h1 id="sb-h">Join ${esc(meta.household_name || 'the household')}</h1>
+          <p>${meta.invited_by ? esc(meta.invited_by) + ' invited you' : 'You were invited'} to join <strong>${esc(meta.household_name || 'a household')}</strong> on Hearthlog. You are signed in as <strong>${esc(user.email || '')}</strong>.</p>
+          <form id="sb-form" style="display:grid;gap:12px">
+            ${google ? '' : `<label>Choose a password, for signing in next time<input id="sb-pass" type="password" required minlength="6" autocomplete="new-password"></label>`}
+            <div class="row"><button type="button" id="sb-back">Not now</button><button class="pri" type="submit">Join ${esc(meta.household_name || 'household')}</button></div>
+            <div class="msg" id="sb-msg" aria-live="polite"></div>
+          </form>`);
+        const msg = (t, ok) => { const m = v.querySelector('#sb-msg'); m.textContent = t; m.classList.toggle('ok', !!ok); };
+        const pw = v.querySelector('#sb-pass'); if(pw) pw.focus();
+        v.querySelector('#sb-back').addEventListener('click', choose);
+        v.querySelector('#sb-form').addEventListener('submit', async e => {
+          e.preventDefault();
+          const btn = v.querySelector('button[type=submit]'); btn.disabled = true;
+          if(pw){
+            if(pw.value.length < 6){ btn.disabled = false; msg('The password needs at least 6 characters.'); return; }
+            msg('Saving your password…', true);
+            const {error} = await sb.auth.updateUser({password: pw.value});
+            if(error){ btn.disabled = false; msg('Could not save the password: ' + err(error)); return; }
+          }
+          msg('Sending your request…', true);
+          const {error} = await sb.rpc('request_join', {code: meta.household_code});
+          if(error){ btn.disabled = false; msg(err(error)); return; }
+          const me = await reread(); if(me) resolve(me); else { btn.disabled = false; msg('The request was sent, but your account could not be read. Reload the page.'); }
+        });
+      };
       const create = () => {
         const v = veil(`<h1 id="sb-h">Create a household</h1><p>You will be its admin: you can invite the others and decide what they may change.</p>
           <form id="sb-form" style="display:grid;gap:12px">
@@ -163,7 +192,7 @@
           const me = await reread(); if(me) resolve(me); else { btn.disabled = false; msg('The request was sent, but your account could not be read. Reload the page.'); }
         });
       };
-      choose();
+      if(meta.household_code) invited(); else choose();
     });
   }
 
@@ -592,6 +621,22 @@
     }
     return out;
   }
+  // household admins: invite someone by email (supabase/functions/invite)
+  const invite = {
+    send: async email => {
+      const {sb} = await start();
+      const {data: {session}} = await sb.auth.getSession();
+      let r, out = {};
+      try{
+        r = await fetch(SUPABASE_URL + '/functions/v1/invite', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + (session ? session.access_token : '')}, body: JSON.stringify({email, redirectTo: location.origin + location.pathname})});
+        out = await r.json().catch(() => ({}));
+      }catch(e){ r = null; }
+      if(!r) throw new Error('Could not reach the server. Check the connection, or the invite function is not set up yet (see README, Invite family members).');
+      if(r.status === 404) throw new Error('Inviting is not set up on the server yet (see README, Invite family members).');
+      if(!r.ok || out.error) throw new Error((out.error && out.error.message) || 'The invitation could not be sent.');
+      return true;
+    }
+  };
   // "2026-12-01T00:00:00" (local time, as the app sends it) -> exact moment for Google
   const moment = s => { const d = new Date(String(s || '')); return isNaN(d) ? '' : d.toISOString(); };
   const tz = () => { try{ return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Helsinki'; }catch(e){ return 'Europe/Helsinki'; } };
@@ -644,6 +689,7 @@
       if(name === 'user'){ await start(); return userApi; }
       if(name === 'downloads') return downloads;
       if(name === 'gcal'){ await start(); return STRUCT_MODE ? null : gcal; }
+      if(name === 'invite'){ await start(); return STRUCT_MODE || !HH ? null : invite; }
       if(name === 'assets'){ const {sb} = await start(); if(STRUCT_MODE) return null; return await isPhase2(sb) ? assets : null; }
       return null;
     }

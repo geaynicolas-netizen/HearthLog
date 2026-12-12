@@ -266,6 +266,24 @@
     saveMem(); renderMembers(); syncFamilyPersons(); memDlg.close();
   });
   document.getElementById('memberAdd').addEventListener('click', () => openMem(null));
+  // Invite Family Member (household admins): Hearthlog emails them a link and the join code (supabase/functions/invite).
+  (async () => {
+    let inv = null; try{ inv = await window.claude.use('invite'); }catch(e){}
+    if(!inv) return;   // not on this server (claude.ai, structure mode)
+    const btn = document.getElementById('memberInvite'), dlg = document.getElementById('invDlg');
+    const email = document.getElementById('invEmail'), msg = document.getElementById('invMsg'), send = document.getElementById('invSend');
+    btn.hidden = false;   // shown to admins only (body.admin-ok, css)
+    btn.addEventListener('click', () => { email.value = ''; msg.textContent = ''; msg.classList.remove('ok'); send.disabled = false; dlg.showModal(); email.focus(); });
+    document.getElementById('invCancel').addEventListener('click', () => dlg.close());
+    document.getElementById('invForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const to = email.value.trim(); if(!to || !email.checkValidity()){ msg.textContent = 'Enter an email address.'; email.focus(); return; }
+      send.disabled = true; msg.textContent = 'Sending the invitation…';
+      try{ await inv.send(to); msg.textContent = 'Invitation sent to ' + to + '.'; email.value = ''; setTimeout(() => { if(dlg.open && !email.value) dlg.close(); }, 2500); }
+      catch(er){ msg.textContent = er.message || 'The invitation could not be sent.'; }
+      finally{ send.disabled = false; }
+    });
+  })();
   document.getElementById('memberList').addEventListener('click', e => {
     const b = e.target.closest('[data-mem-edit]'); if(!b) return;
     const m = MEM.find(x => x.id === b.dataset.memEdit); if(m) openMem(m);

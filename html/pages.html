@@ -558,7 +558,7 @@
               <div><div class="row-label">Family members</div><div class="row-hint">Separate names with commas</div></div>
               <input class="txt" id="membersInput" type="text" placeholder="Two adults, two kids" maxlength="120">
             </div>
-            <div class="sec-head"><h4 class="icon-group-title">Family members</h4><button class="nb sec-add" type="button" id="memberAdd" aria-label="Add family member">+</button></div>
+            <div class="sec-head"><h4 class="icon-group-title">Family members</h4><span class="sec-btns"><button class="nb" type="button" id="memberInvite" hidden>Invite Family Member</button><button class="nb sec-add" type="button" id="memberAdd" aria-label="Add family member">+</button></span></div>
             <div id="memberList"></div>
             <div class="row">
               <div><div class="row-label">Item slots</div><div class="row-hint">Between 1 and 8 slots around the picture</div></div>
@@ -857,6 +857,14 @@
   </form>
 </dialog>
 
+<dialog id="invDlg" aria-labelledby="invTitle">
+  <form id="invForm" autocomplete="off">
+    <h3 id="invTitle" class="pane-title" style="margin:0">Invite Family Member</h3>
+    <label class="field"><span class="row-label">Email address</span><input class="txt" id="invEmail" type="email" required maxlength="200" placeholder="name@example.com" autocomplete="off" spellcheck="false"><span class="dlg-hint">They get an email with a link to Hearthlog and the household's join code. Once they join, give them a role in Settings, Access.</span></label>
+    <p class="dlg-hint" id="invMsg" aria-live="polite" style="min-height:1.2em"></p>
+    <div class="dlg-foot"><button class="nb" type="button" id="invCancel">Cancel</button><button class="nb primary" type="submit" id="invSend">Send invitation</button></div>
+  </form>
+</dialog>
 <dialog id="memDlg" aria-labelledby="memTitleDlg">
   <form id="memForm" autocomplete="off">
     <h3 id="memTitleDlg" class="pane-title" style="margin:0">Add family member</h3>

@@ -74,6 +74,25 @@ Next to the household calendar, everyone can see their own Google Calendar. Cale
 - While that Google Cloud project is in "Testing" mode, add every person's Google account under OAuth consent screen, **Test users** (up to 100). Before households outside the family use it, Google has to review the app (calendar access is a "sensitive" permission): it asks for the privacy page and a short video.
 - **Admins**: if your own Google account should also be the household calendar, press **Use my Google account for the household**, then tick in **Calendars** which of your calendars everyone sees. The others stay only yours.
 
+## Invite family members
+
+In Settings, Household, Family members, an admin presses **Invite Family Member** and types an email address. Hearthlog emails that person a link and the household's join code. The link signs them in; they choose a password and press **Join**, and their request waits in Settings, Access until an admin gives them a role. (Someone who already has an account just gets told the join code.)
+
+One-time setup:
+
+1. **Supabase, Edge Functions**: deploy a new function named **invite** with the code from `supabase/functions/invite/index.ts` (the dashboard editor works; or `supabase functions deploy invite --no-verify-jwt`). In its settings, switch **Verify JWT** **off**, like gcal: the function checks the sign-in itself and lets only household admins in. It needs no secrets.
+2. **Supabase, Authentication, Email Templates, Invite user**: Subject `You're invited to {{ .Data.household_name }} on Hearthlog`, and as the message:
+
+   ```html
+   <h2>Join {{ .Data.household_name }} on Hearthlog</h2>
+   <p>{{ .Data.invited_by }} invited you to join the household on Hearthlog, the family's shared notes, calendar and lists.</p>
+   <p><a href="{{ .ConfirmationURL }}">Accept the invitation</a></p>
+   <p>The household's join code is <strong>{{ .Data.household_code }}</strong>, if you are asked for it.</p>
+   ```
+3. **Supabase, Authentication, URL Configuration**: the Hearthlog address must be under **Redirect URLs** (it already is if email sign-in works).
+
+Supabase's built-in email sends only a few emails per hour. That is enough for a family; for more, set up your own email server under Authentication, SMTP Settings.
+
 ## Sign in with Google
 
 The sign-in screen has **Continue with Google** next to email and password. A new Google account then chooses to create or join a household, like any new account. An existing account with the same email is linked to it automatically, so it keeps its household and role.
