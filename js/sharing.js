@@ -116,7 +116,7 @@
     const acc = document.querySelector('[data-cat="access"]'); if(acc) acc.addEventListener('click', () => loadPeople(user, id));
     if(!id){ SH.personal = 'Not signed in: your profile stays in this browser only.'; sharedPaintAccess(); return; }
     const refOf = k => k === CAL_KEY ? db.doc('calendars/' + id) : db.collection('data/users/' + id).doc(docName(k));
-    const all = PERSONAL_KEYS.concat([CAL_KEY]);
+    const all = PERSONAL_KEYS.filter(k => !(lookShared() && LOOK_KEYS.includes(k))).concat([CAL_KEY]);
     let changed = false, failed = false;
     for(const k of all){
       try{
@@ -210,6 +210,38 @@
     try{ await SH.db.doc('roles/' + id).set({role: role || '', t: Date.now()}); SH.roles[id] = role || ''; if(id === SH.myId){ SH.assigned = role || ''; applyRole(); } else sharedPaintAccess(); }
     catch(e){ SH.status = 'Could not change that role.'; sharedPaintAccess(); }
   }
+  // ---------- the look: icons and colours ----------
+  // Once the structure is shared, the look is shared too: one document (structure/look) that every household uses
+  // and only system admins change (admin page, Page Assets). Before that, each person keeps their own.
+  const LOOK_KEYS = ['hearthbook-colours-v1', 'hearthbook-buttoncolours-v1', 'hearthbook-icons-v1', 'hearthbook-icons-removed-v1'];
+  function lookShared(){ return window.HEARTHLOG_STRUCT_EDIT === false || !!window.HEARTHLOG_STRUCTURE; }
+  function applyLook(d){
+    SH.applyingLook = true;
+    try{
+      const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+      COLV = obj(d.colours); BTV = obj(d.buttons);
+      SYNCED = Array.isArray(d.icons) ? d.icons.filter(x => x && x.name !== 'Edit household name') : [];
+      ICO_REMOVED = Array.isArray(d.iconsRemoved) ? d.iconsRemoved : [];
+      try{ localStorage.setItem(LOOK_KEYS[0], JSON.stringify(COLV)); localStorage.setItem(LOOK_KEYS[1], JSON.stringify(BTV)); localStorage.setItem(LOOK_KEYS[2], JSON.stringify(SYNCED)); localStorage.setItem(LOOK_KEYS[3], JSON.stringify(ICO_REMOVED)); }catch(e){}
+      try{ applyCols(); applyBt(); paintCols(); }catch(e){}
+      try{ renderIcons(); renderProf(); paintProfSettings(); renderSlots(); paintSlotSettings(); }catch(e){}
+    }finally{ SH.applyingLook = false; }
+  }
+  // the system admin's change is saved for every household (never before the shared look has been read)
+  function lookPush(){
+    if(!lookShared() || !canStruct() || !SH.db || !SH.gotLook || SH.applyingLook) return;
+    try{ SH.db.doc('structure/look').set({colours: COLV, buttons: BTV, icons: SYNCED, iconsRemoved: ICO_REMOVED, t: Date.now()}).catch(() => { SH.status = 'Could not save the look.'; sharedPaintAccess(); }); }catch(e){}
+  }
+  function lookListen(db){
+    if(!lookShared()) return;
+    try{
+      db.doc('structure/look').onSnapshot(sn => {
+        let d = null; try{ if(sn && (typeof sn.exists === 'function' ? sn.exists() : sn.exists !== false)) d = typeof sn.data === 'function' ? sn.data() : sn.data; }catch(e){}
+        const first = !SH.gotLook; SH.gotLook = true;
+        if(d) applyLook(d); else if(first) lookPush();
+      });
+    }catch(e){}
+  }
   async function sharedInit(){
     sharedPaintAccess();
     let user = null, db = null;
@@ -226,6 +258,7 @@
     SH.db = db; applyRole(); SH.status = 'Connected. Object types, classes and properties are shared.';
     sharedPaintAccess();
     personalSync(user, db);
+    lookListen(db);
     obListen(db);
     (async () => { try{ const id = user ? await user.id() : null; if(!id) return; SH.myId = id; db.doc('roles/' + id).onSnapshot(sn => { SH.assigned = snapRole(sn); SH.roles[id] = SH.assigned; applyRole(); }); }catch(e){} })();
     ['objtypes', 'classes', 'properties', 'valuelists', 'workflows', 'nacls', 'dbicons'].forEach(key => {

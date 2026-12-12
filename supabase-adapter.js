@@ -291,7 +291,10 @@
   const STRUCT_TABLE = {objtypes: 'object_types', classes: 'classes', properties: 'properties', valuelists: 'value_lists', workflows: 'workflows', nacls: 'nacls', dbicons: 'db_icons'};
   const TABLE_STRUCT = Object.fromEntries(Object.entries(STRUCT_TABLE).map(([k, t]) => [t, k]));
   const OBJ_LIST = ['family', 'avatars', 'garage', 'recipes'], OBJ_GROUPED = ['fish', 'contacts'];
+  // structure/look: the shared look (icons and colours), kept only as the collection row's extra
+  const EXTRA_ONLY = ['structure/look'];
   function p2Kind(path){
+    if(EXTRA_ONLY.includes(path)) return 'extra';
     if(path.startsWith('structure/')) return STRUCT_TABLE[path.slice(10)] ? 'struct' : null;
     if(path.startsWith('objects/')){ const n = path.slice(8); return n === 'knowledge' ? 'knowledge' : OBJ_LIST.includes(n) ? 'list' : OBJ_GROUPED.includes(n) ? 'grouped' : null; }
     return null;
@@ -304,6 +307,7 @@
   function p2Parts(path){
     const k = p2Kind(path), n = path.split('/')[1];
     if(k === 'struct') return [['rows', STRUCT_TABLE[n], null]];
+    if(k === 'extra') return [];
     if(k === 'knowledge') return [['cats', 'categories', null], ['items', 'objects', 'knowledge']];
     return [['rows', 'objects', n]];
   }
@@ -331,6 +335,7 @@
         .concat(p2Parts(path).map(([, t, c]) => p2Fetch(sb, t, c, hid))));
       if(error) throw error;
       const parts = {}; p2Parts(path).forEach(([name], i) => { const m = new Map(); rows[i].forEach(r => m.set(rowKey(r), {sort: r.sort, data: r.data, c: canon(r.data)})); parts[name] = m; }); st.parts = parts;
+      // (a document kept only as extra, like structure/look, exists once its row does)
       st.exists = !!col || Object.values(st.parts).some(m => m.size > 0); st.extra = (col && col.extra) || {};
       st.shown = canon(p2Shape(path, st));
       return st;
@@ -343,16 +348,18 @@
   function p2Shape(path, st){
     const k = p2Kind(path);
     if(k === 'struct') return sorted(st.parts.rows);
+    if(k === 'extra') return st.extra || {};
     if(k === 'knowledge') return {cats: sorted(st.parts.cats), items: sorted(st.parts.items), ...st.extra};
     if(k === 'list') return sorted(st.parts.rows);
     const g = {}; [...st.parts.rows.entries()].sort((a, b) => a[1].sort - b[1].sort).forEach(([key, r]) => { (g[key.split('\u0001')[0]] = g[key.split('\u0001')[0]] || []).push(r.data); });
     return g;
   }
-  const p2Value = (path, st) => p2Kind(path) === 'struct' ? {list: p2Shape(path, st), t: Date.now()} : {v: JSON.stringify(p2Shape(path, st)), t: Date.now()};
+  const p2Value = (path, st) => p2Kind(path) === 'extra' ? {...p2Shape(path, st)} : p2Kind(path) === 'struct' ? {list: p2Shape(path, st), t: Date.now()} : {v: JSON.stringify(p2Shape(path, st)), t: Date.now()};
   // the app's document -> {part: [[key, grp, id, data], ...]} and extra
   function p2Split(path, value){
     const k = p2Kind(path), ent = (arr, grp) => (Array.isArray(arr) ? arr : []).filter(x => x && x.id != null).map(x => [(grp || '') + '\u0001' + x.id, grp || '', String(x.id), x]);
     if(k === 'struct') return {parts: {rows: ent(value && value.list)}, extra: null};
+    if(k === 'extra'){ const {t, ...rest} = value || {}; return {parts: {}, extra: rest}; }
     let v = value && value.v; if(typeof v === 'string'){ try{ v = JSON.parse(v); }catch(e){ v = null; } }
     if(k === 'knowledge'){ const {cats, items, ...extra} = v || {}; return {parts: {cats: ent(cats), items: ent(items)}, extra}; }
     if(k === 'list') return {parts: {rows: ent(v)}, extra: null};
@@ -472,7 +479,7 @@
     return {
       async get(){
         const {sb} = await start();
-        if(STRUCT_MODE && p2Kind(path) !== 'struct') return snap(false, null);   // structure mode reads nothing else
+        if(STRUCT_MODE && !isShared(path)) return snap(false, null);   // structure mode reads nothing else
         if(p2Kind(path) && await isPhase2(sb)){ const st = await p2Load(sb, path); return snap(st.exists, st.exists ? p2Value(path, st) : null); }
         if(roleId){ const {data} = await sb.from('members').select('role').eq('user_id', roleId).maybeSingle(); return snap(!!data, data ? {role: roleOf(data)} : null); }
         const {data, error} = await sb.from('docs').select('data').eq('path', path).maybeSingle();
@@ -481,7 +488,7 @@
       },
       async set(value){
         const {sb} = await start();
-        if(STRUCT_MODE && p2Kind(path) !== 'struct') return;   // and writes nothing else
+        if(STRUCT_MODE && !isShared(path)) return;   // and writes nothing else
         if(p2Kind(path) && await isPhase2(sb)) return p2Write(sb, path, value);
         if(roleId){
           const role = value && value.role ? value.role : 'pending';
@@ -496,7 +503,7 @@
         (async () => {
           try{
             const {sb} = await start();
-            if(STRUCT_MODE && p2Kind(path) !== 'struct'){ if(alive) cb(snap(false, null)); return; }
+            if(STRUCT_MODE && !isShared(path)){ if(alive) cb(snap(false, null)); return; }
             if(roleId){
               const first = await this.get(); if(alive) cb(first);
               sb.channel('role-' + roleId).on('postgres_changes', {event: '*', schema: 'public', table: 'members', filter: 'user_id=eq.' + roleId},
@@ -512,6 +519,8 @@
       }
     };
   }
+  // what structure mode may read and write: the structure and the shared look
+  function isShared(path){ const k = p2Kind(path); return k === 'struct' || k === 'extra'; }
   const db = {doc: docRef, collection: c => ({doc: d => docRef(c + '/' + d)})};
 
   // ---------- the signed-in person ----------

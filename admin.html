@@ -82,6 +82,8 @@ dialog h2{margin-bottom:8px}
     <button type="button" data-view="households" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11.2L12 4l8.5 7.2"/><path d="M5.5 9.8V20h13V9.8"/><path d="M10 20v-5.5h4V20"/></svg>Households</button>
     <button type="button" data-view="structure"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/></svg>Structure</button>
     <div class="sub" id="structSub" role="group" aria-label="Structure sections" hidden></div>
+    <button type="button" data-view="assets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4"/></svg>Page Assets</button>
+    <div class="sub" id="assetSub" role="group" aria-label="Page Assets sections" hidden><button type="button" data-asset="icons" aria-current="true">Icons</button><button type="button" data-asset="colours" aria-current="false">Colours</button></div>
   </nav>
   <div>
   <div class="view" id="view-households">
@@ -97,7 +99,7 @@ dialog h2{margin-bottom:8px}
   <div id="list"></div>
   </div>
   <div class="view" id="view-structure" hidden>
-    <p class="muted small" style="margin:0 0 10px">Object types, classes, properties, value lists, workflows and NACLs. They are the same for every household, and only system admins change them. No household's objects are shown here.</p>
+    <p class="muted small" style="margin:0 0 10px" id="editorHint"></p>
     <iframe class="struct-frame" id="structFrame" title="Shared structure"></iframe>
   </div>
   </div>
@@ -118,34 +120,64 @@ dialog h2{margin-bottom:8px}
   try{ ctx = await window.HEARTHLOG_READY; }catch(e){ document.body.insertAdjacentHTML('afterbegin', '<p class="empty">Hearthlog could not start. Reload the page.</p>'); return; }
   const {sb, user} = ctx;
   $('adm').hidden = false;
-  // the left menu: Households, Structure (the shared structure editor, index.html?structure, loaded the first time it is opened)
+  // the left menu: Households; Structure and Page Assets (icons, colours). Both are shown by the shared editor,
+  // index.html?structure, in one frame that is loaded the first time either is opened.
+  const HINT = {
+    structure: 'Object types, classes, properties, value lists, workflows and NACLs. They are the same for every household, and only system admins change them. No household\'s objects are shown here.',
+    assets: 'Icons and colours. Every household sees the same ones, and only system admins change them. Each person still picks their own background.'
+  };
+  const frameDoc = () => { try{ return $('structFrame').contentDocument; }catch(e){ return null; } };
+  let frameReady = false, onReady = [];
+  const whenReady = fn => { if(frameReady) fn(frameDoc()); else onReady.push(fn); };
+  let assetOn = 'icons';
   const show = v => {
-    if(!['households', 'structure'].includes(v)) v = 'households';
+    if(!['households', 'structure', 'assets'].includes(v)) v = 'households';
     document.querySelectorAll('.side [data-view]').forEach(b => b.setAttribute('aria-current', b.dataset.view === v ? 'page' : 'false'));
-    $('view-households').hidden = v !== 'households'; $('view-structure').hidden = v !== 'structure';
+    const ed = v !== 'households';
+    $('view-households').hidden = ed; $('view-structure').hidden = !ed;
     $('structSub').hidden = v !== 'structure' || !$('structSub').children.length;
-    if(v === 'structure' && !$('structFrame').src) $('structFrame').src = 'index.html?structure';
+    $('assetSub').hidden = v !== 'assets';
+    if(ed){
+      $('editorHint').textContent = HINT[v];
+      $('structFrame').title = v === 'assets' ? 'Shared look' : 'Shared structure';
+      if(!$('structFrame').src) $('structFrame').src = 'index.html?structure' + (v === 'assets' ? '&assets=' + assetOn : '');
+      whenReady(d => {
+        const c = d.querySelector(`.cat[data-cat="${v === 'assets' ? 'assets' : 'database'}"]`); if(c) c.click();
+        if(v === 'assets'){ const p = d.querySelector(`[data-asset="${assetOn}"]`); if(p) p.click(); }
+      });
+    }
     if(location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
   };
   document.querySelector('.side').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if(b) show(b.dataset.view); });
-  show(location.hash.slice(1));
   // the structure editor's sections (Structure, Classes, Properties ...) are listed in this menu, under Structure;
-  // pressing one presses the same tab in the editor
-  const frameDoc = () => { try{ return $('structFrame').contentDocument; }catch(e){ return null; } };
+  // pressing one presses the same tab in the editor. Page Assets has Icons and Colours.
   const paintSub = () => {
     const d = frameDoc(), tabs = d ? [...d.querySelectorAll('[data-db-tab]')] : [];
     $('structSub').innerHTML = tabs.map(t => `<button type="button" data-sec="${esc(t.dataset.dbTab)}" aria-current="${t.getAttribute('aria-selected') === 'true'}">${esc(t.textContent.trim())}</button>`).join('');
-    $('structSub').hidden = $('view-structure').hidden || !tabs.length;
+    $('structSub').hidden = location.hash !== '#structure' || !tabs.length;
   };
   $('structSub').addEventListener('click', e => {
     const b = e.target.closest('[data-sec]'), d = frameDoc(); if(!b || !d) return;
     const t = d.querySelector(`[data-db-tab="${b.dataset.sec}"]`); if(t) t.click();
     $('structSub').querySelectorAll('[data-sec]').forEach(x => x.setAttribute('aria-current', String(x === b)));
   });
+  $('assetSub').addEventListener('click', e => {
+    const b = e.target.closest('[data-asset]'); if(!b) return;
+    assetOn = b.dataset.asset;
+    $('assetSub').querySelectorAll('[data-asset]').forEach(x => x.setAttribute('aria-current', String(x === b)));
+    whenReady(d => { const p = d.querySelector(`[data-asset="${assetOn}"]`); if(p) p.click(); });
+  });
   $('structFrame').addEventListener('load', () => {
     // the editor starts a moment after its page has loaded
-    let n = 0; const wait = setInterval(() => { const d = frameDoc(); if((d && d.querySelector('[data-db-tab]')) || ++n > 60){ clearInterval(wait); paintSub(); } }, 250);
+    let n = 0; const wait = setInterval(() => {
+      const d = frameDoc();
+      if((d && d.querySelector('[data-db-tab]') && d.body.classList.contains('struct-mode')) || ++n > 60){
+        clearInterval(wait); paintSub();
+        setTimeout(() => { frameReady = true; const q = onReady; onReady = []; q.forEach(fn => { try{ fn(frameDoc()); }catch(e){} }); }, 50);
+      }
+    }, 250);
   });
+  show(location.hash.slice(1));
   $('me').textContent = user.email || '';
   $('out').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
 

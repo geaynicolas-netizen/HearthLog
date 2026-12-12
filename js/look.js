@@ -50,7 +50,7 @@
     document.getElementById('btList').innerHTML = BTYPES.map(t => `<div class="row"><div><div class="row-label">${esc(t.name)}</div><div class="row-hint"><button class="nb" type="button" tabindex="-1" style="pointer-events:none" data-bt="${t.id}">${esc(t.name.split(' ')[0])}</button></div></div><div class="row-end"><button type="button" class="col-dot${btColour(t) ? '' : ' none'}" data-pop="bt:${t.id}" style="${btColour(t) ? 'background:' + btColour(t) : ''}" aria-label="Choose colour for ${esc(t.name)}" aria-haspopup="true" aria-expanded="false"></button></div></div>`).join('');
     document.getElementById('colList').innerHTML = COLS.map(c => `<div class="row"><div><div class="row-label">${esc(c.name)}</div><div class="row-hint">${esc(COLV[c.v] || c.def)}</div></div><div class="row-end"><button type="button" class="col-dot" data-pop="col:${c.v}" style="background:${esc(COLV[c.v] || c.def)}" aria-label="Choose colour for ${esc(c.name)}" aria-haspopup="true" aria-expanded="false"></button></div></div>`).join('');
   }
-  document.getElementById('colReset').addEventListener('click', () => { COLV = {}; BTV = {}; saveCols(); try{ localStorage.setItem(BT_KEY, '{}'); }catch(e){} applyCols(); applyBt(); paintCols(); });
+  document.getElementById('colReset').addEventListener('click', () => { COLV = {}; BTV = {}; saveCols(); try{ localStorage.setItem(BT_KEY, '{}'); }catch(e){} applyCols(); applyBt(); lookPush(); paintCols(); });
   // one popup of colours, opened from the circle on a row
   const pop = document.body.appendChild(document.createElement('div')); pop.id = 'palPop'; pop.hidden = true;
   let popFor = null, popTimer = null;
@@ -83,6 +83,7 @@
     const [k, id] = popFor.dataset.pop.split(':'), v = b.dataset.pick;
     if(k === 'bt'){ BTV[id] = v; try{ localStorage.setItem(BT_KEY, JSON.stringify(BTV)); }catch(err){} applyBt(); }
     else{ COLV[id] = v; saveCols(); applyCols(); }
+    lookPush();
     paintCols(); closePop();
   });
   document.addEventListener('mousedown', e => { if(!pop.hidden && !e.target.closest('#palPop,[data-pop]')) closePop(); });

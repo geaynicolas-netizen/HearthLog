@@ -75,8 +75,9 @@
   document.getElementById('iconGrid').addEventListener('click', e => {
     const b = e.target.closest('[data-rm-icon]'); if(!b) return;
     const id = b.dataset.rmIcon;
-    if(id.startsWith('builtin:')){ ICO_REMOVED = [...new Set(ICO_REMOVED.concat([id.slice(8)]))]; try{ localStorage.setItem('hearthbook-icons-removed-v1', JSON.stringify(ICO_REMOVED)); }catch(e){} renderIcons(); renderProf(); paintProfSettings(); return; }
+    if(id.startsWith('builtin:')){ ICO_REMOVED = [...new Set(ICO_REMOVED.concat([id.slice(8)]))]; try{ localStorage.setItem('hearthbook-icons-removed-v1', JSON.stringify(ICO_REMOVED)); }catch(e){} lookPush(); renderIcons(); renderProf(); paintProfSettings(); return; }
     SYNCED = SYNCED.filter(x => x.id !== id);
     try{ localStorage.setItem(ICONS_KEY, JSON.stringify(SYNCED)); }catch(e){}
+    lookPush();
     renderIcons(); renderProf(); paintProfSettings(); renderSlots(); paintSlotSettings();
   });

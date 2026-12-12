@@ -9,7 +9,9 @@
 --      safety copy and are no longer read.
 --   3. A class now belongs to a module (cooking, fishing ...) instead of to someone's profession.
 --   4. Access: everyone with a role in a household reads the shared structure; only system admins change it
---      (on the system admin page, Database). Household admins no longer change the structure.
+--      (on the system admin page, Structure). Household admins no longer change the structure.
+--   5. The look (icons and colours) is shared too, changed on the system admin page, Page Assets. It starts as the
+--      icons and colours the first household's admins chose (each key from whoever changed it last).
 
 begin;
 
@@ -73,6 +75,23 @@ update classes c set data = case
   from classes c2 left join prof pr on pr.pid = c2.data->>'module'
   where c.household_id = hl_shared() and c2.household_id = c.household_id and c2.id = c.id
     and coalesce(c.data->>'module', '') <> '' and not (c.data->>'module' = any(array['banking','contacts','cooking','documentation','fishing','health','housing','school','tailoring','vehicles']));
+
+-- ---------- 5. the shared look: icons and colours (only when there is none yet) ----------
+do $$
+declare src uuid; look jsonb := '{}'; k text; f text; v jsonb;
+begin
+  if exists (select 1 from collections where household_id = hl_shared() and path = 'structure/look') then return; end if;
+  select id into src from households where legacy_files and not shared_structure order by created_at limit 1;
+  if src is null then return; end if;
+  foreach k in array array['colours:colours-v1', 'buttons:buttoncolours-v1', 'icons:icons-v1', 'iconsRemoved:icons-removed-v1'] loop
+    f := split_part(k, ':', 2);
+    select hl_try_jsonb(d.data->>'v') into v from docs d join members m on d.path = 'data/users/' || m.user_id || '/' || f
+      where m.household_id = src and m.role = 'admin' and hl_try_jsonb(d.data->>'v') is not null
+      order by d.updated_at desc limit 1;
+    if v is not null then look := look || jsonb_build_object(split_part(k, ':', 1), v); end if;
+  end loop;
+  insert into collections (household_id, path, extra) values (hl_shared(), 'structure/look', look) on conflict do nothing;
+end $$;
 
 -- ---------- 4. access ----------
 -- the structure: everyone with a role reads the shared copy (and their household's old copy); only system admins change it

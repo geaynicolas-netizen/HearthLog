@@ -28,23 +28,38 @@
   // Database: it is changed on the system admin page, which opens this app as index.html?structure ("structure mode"),
   // showing only Settings, Database (with no objects: the system admin sees none).
   (function structureScope(){
+    // Page Assets: the look (Icons, Colours) is shared with the structure; Background stays each person's own
+    const assetTabs = keep => document.querySelectorAll('[data-asset]').forEach(p => {
+      const off = !keep.includes(p.dataset.asset); p.hidden = off;
+      document.querySelectorAll(`.cat-sub[data-sub-cat="assets"] .cat-subitem[data-sub-key="${p.dataset.asset}"]`).forEach(x => { x.hidden = off; });
+    });
     if(window.HEARTHLOG_STRUCT_EDIT === false){
       document.querySelectorAll('.cat[data-cat="database"], .cat-sub[data-sub-cat="database"]').forEach(x => { x.hidden = true; });
+      assetTabs(['bg']);
+      const row = document.querySelector('.asset-tabs'); if(row) row.hidden = true;   // one tab left: no tab row
+      document.querySelectorAll('.cat-sub[data-sub-cat="assets"]').forEach(x => { x.hidden = true; });
     }
     if(!window.HEARTHLOG_STRUCTURE) return;
     document.body.classList.add('struct-mode');
-    document.querySelectorAll('.cat[data-cat]:not([data-cat="database"])').forEach(x => { x.hidden = true; });
+    document.querySelectorAll('.cat[data-cat]:not([data-cat="database"]):not([data-cat="assets"])').forEach(x => { x.hidden = true; });
+    assetTabs(['icons', 'colours']);
     // inside the admin page (Structure) the page around it has the menu: no bar here
-    if(window.top === window) document.body.insertAdjacentHTML('afterbegin', '<div class="struct-bar" role="note"><span><strong>Shared structure.</strong> Every household uses these object types, classes, properties, value lists and workflows.</span><a class="nb" href="admin.html">Back to the admin page</a></div>');
+    if(window.top === window) document.body.insertAdjacentHTML('afterbegin', '<div class="struct-bar" role="note"><span><strong>Shared structure and look.</strong> Every household uses these object types, classes, properties, value lists, workflows, icons and colours.</span><a class="nb" href="admin.html">Back to the admin page</a></div>');
     const st = document.createElement('style');
     st.textContent = 'body.struct-mode .menu,body.struct-mode .cat-group-title,body.struct-mode .cat-sub:not([data-sub-cat="database"]){display:none !important}'
-      + 'body.struct-mode .cat[hidden]{display:none !important}'
+      + 'body.struct-mode .cat[hidden],.cat-subitem[hidden],.asset-tabs [hidden],.asset-tabs[hidden]{display:none !important}'
       // inside the admin page: its menu lists the sections, so the editor uses the whole width
       + (window.top === window ? '' : 'body.struct-mode .cats{display:none !important}body.struct-mode .settings{grid-template-columns:minmax(0,1fr)}'
         + 'body.struct-mode main{max-width:none;padding:12px 14px 30px}body.struct-mode .frame{padding:8px 4px}')
       + '.struct-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:12px auto 0;max-width:1100px;padding:12px 18px;border-radius:18px;background:rgba(232,242,228,.92);border:1px solid rgba(60,90,75,.22);color:#3d5446;box-shadow:0 4px 14px rgba(40,70,55,.08)}'
       + '.struct-bar .nb{min-height:40px;display:inline-flex;align-items:center;text-decoration:none}';
     document.head.appendChild(st);
-    const go = () => { const t = document.querySelector('[data-tab="settings"]'); if(t) t.click(); const d = document.querySelector('.cat[data-cat="database"]'); if(d) d.click(); };
+    // opens a part: index.html?structure (Database) or index.html?structure&assets=icons|colours (Page Assets)
+    const want = (/[?&]assets=(icons|colours)/.exec(location.search) || [])[1];
+    const go = () => {
+      const t = document.querySelector('[data-tab="settings"]'); if(t) t.click();
+      const d = document.querySelector(`.cat[data-cat="${want ? 'assets' : 'database'}"]`); if(d) d.click();
+      const p = document.querySelector(`[data-asset="${want || 'icons'}"]`); if(p) p.click();
+    };
     setTimeout(go, 0);   // after every part of the app has started
   })();
