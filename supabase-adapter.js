@@ -203,12 +203,28 @@
       let {data: {session}} = await sb.auth.getSession();
       if(!session) session = await signIn(sb);
       const user = session.user;
+      const sysAdmin = async () => { const {data} = await sb.from('system_admins').select('user_id').eq('user_id', user.id).maybeSingle(); return !!data; };
+      // admin.html (window.HEARTHLOG_ADMIN): only system admins get past the sign-in; no household is needed
+      if(window.HEARTHLOG_ADMIN){
+        if(!(await isHouseholds(sb)) || !(await sysAdmin())){
+          await bodyReady();
+          veil(`<h1 id="sb-h">System admins only</h1><p>You are signed in as <strong>${esc(user.email || '')}</strong>. This page is for Hearthlog's system admins.</p>
+            <div class="row"><a href="./" style="align-self:center;color:#33704f">Open Hearthlog</a><button type="button" id="sb-out">Sign out</button></div>`);
+          document.getElementById('sb-out').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
+          return new Promise(() => {});
+        }
+        unveil();
+        sb.auth.onAuthStateChange(ev => { if(ev === 'SIGNED_OUT') location.reload(); });
+        return {sb, user, me: null};
+      }
       let {data: me, error: e1} = await sb.from('members').select('*').eq('user_id', user.id).maybeSingle();
       if(e1) await problem(sb, 'Could not read the members table', e1);
       const hh = await isHouseholds(sb);
       if(hh){
         // several households: a new account first creates one or asks to join one
         const fresh = !me;
+        // a system admin without a household (the admin account) goes to the system admin page
+        if(!me && await sysAdmin()){ location.replace('admin.html'); return new Promise(() => {}); }
         for(;;){
           if(!me) me = await welcome(sb, user);
           if(me.role !== 'pending') break;

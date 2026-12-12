@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hearthlog · System admin</title>
+<!-- The system admin page: households, their people and their modules. Only system admins (table system_admins)
+     get past the sign-in; they do not need a household and never see what is inside one. -->
+<script>window.HEARTHLOG_ADMIN = true;</script>
+<script src="supabase-adapter.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Crimson+Pro:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1f2e27;--muted:#4d6157;--accent:#33704f;--edge:rgba(31,70,55,.14);--card:rgba(255,255,255,.8);--display:'Cinzel',Georgia,serif;--body:'Crimson Pro',Georgia,serif}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(135deg,#fff0e5,#dbeef9);background-attachment:fixed;color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.45}
+main{max-width:980px;margin:0 auto;padding:22px 16px 60px}
+main[hidden]{display:none}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h1{margin:0;font-family:var(--display);font-weight:500;letter-spacing:.12em;font-size:1.35rem;text-transform:uppercase}
+h1 span{display:block;font-size:.62em;letter-spacing:.22em;color:var(--muted)}
+h2{margin:0;font-family:var(--display);font-weight:500;font-size:1.05rem;letter-spacing:.08em}
+h3{margin:14px 0 6px;font-family:var(--display);font-weight:500;font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.who{display:flex;align-items:center;gap:10px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--edge);border-radius:18px;box-shadow:0 8px 26px rgba(40,70,55,.09);padding:18px 18px;margin-bottom:16px}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bar .grow{flex:1}
+button,.btn{font:inherit;min-height:40px;padding:7px 16px;border-radius:999px;border:1px solid rgba(60,90,75,.25);background:#fff;color:var(--ink);cursor:pointer;letter-spacing:.04em}
+button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.55;cursor:default}
+input[type=text],input[type=search]{font:inherit;min-height:40px;padding:7px 14px;border-radius:999px;border:1px solid rgba(60,90,75,.25);background:#fff;color:var(--ink);min-width:0}
+.muted{color:var(--muted)}
+.nw{white-space:nowrap;margin-right:14px}
+.small{font-size:.88em}
+.stat{font-family:var(--display);font-size:1.6rem;color:var(--accent);margin-right:4px}
+.hh-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.code{font-family:ui-monospace,Menlo,monospace;letter-spacing:.12em;background:#f3efe9;border-radius:8px;padding:1px 7px}
+.rename{display:flex;gap:8px;flex-wrap:wrap}
+.people{display:grid;gap:4px}
+.person{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--edge)}
+.person:first-child{border-top:0}
+.chip{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.82em;background:#e3f0e8;color:#2d5a43;white-space:nowrap}
+.chip.wait{background:#f6ead9;color:#7a5523}
+.mods{display:flex;flex-wrap:wrap;gap:8px}
+.mod{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid rgba(60,90,75,.22);background:rgba(255,255,255,.75);cursor:pointer}
+.mod[aria-pressed="true"]{background:#e3f0e8;border-color:var(--accent)}
+.mod .tick{width:16px;height:16px;border-radius:50%;border:1.5px solid rgba(60,90,75,.45);flex:none}
+.mod[aria-pressed="true"] .tick{background:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 3px #e3f0e8}
+.mod.sys{cursor:default}
+.lock{width:14px;height:14px;flex:none}
+.msg{min-height:1.2em;color:#a2412a;font-size:.9em;margin-top:8px}
+.msg.ok{color:var(--accent)}
+.empty{text-align:center;color:var(--muted);padding:30px 10px}
+dialog{border:1px solid var(--edge);border-radius:18px;padding:22px;max-width:min(440px,calc(100% - 32px));color:var(--ink);font-family:var(--body);box-shadow:0 16px 40px rgba(40,70,55,.18)}
+dialog::backdrop{background:rgba(30,50,40,.25)}
+dialog h2{margin-bottom:8px}
+.foot{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+</style>
+</head>
+<body>
+<main id="adm" hidden>
+  <header class="top">
+    <h1>Hearthlog<span>System admin</span></h1>
+    <div class="who"><span id="me" class="small"></span><button type="button" id="out">Sign out</button></div>
+  </header>
+  <section class="card">
+    <div class="bar">
+      <div class="grow" id="sum" aria-live="polite">Loading…</div>
+      <input type="search" id="q" placeholder="Find a household or person" aria-label="Find a household or person">
+      <button type="button" id="reload">Refresh</button>
+    </div>
+    <p class="muted small" style="margin:10px 0 0">You see each household, its people and its modules. What a household keeps inside Hearthlog (objects, notes, calendar) stays private to it.</p>
+    <div class="msg" id="topMsg"></div>
+  </section>
+  <div id="list"></div>
+</main>
+
+<dialog id="ask" aria-labelledby="askT">
+  <h2 id="askT"></h2>
+  <p id="askW" class="muted" style="margin:0"></p>
+  <div class="foot"><button type="button" id="askNo">Cancel</button><button type="button" class="pri" id="askOk"></button></div>
+</dialog>
+
+<script>
+(async () => {
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const $ = id => document.getElementById(id);
+  let ctx;
+  try{ ctx = await window.HEARTHLOG_READY; }catch(e){ document.body.insertAdjacentHTML('afterbegin', '<p class="empty">Hearthlog could not start. Reload the page.</p>'); return; }
+  const {sb, user} = ctx;
+  $('adm').hidden = false;
+  $('me').textContent = user.email || '';
+  $('out').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
+
+  // the modules: the folders listed in index.html (its CODE list), each with its module.json
+  let MODS = [];
+  try{
+    const idx = await fetch('index.html', {cache: 'no-cache'}).then(r => r.text());
+    const keys = [...new Set([...idx.matchAll(/'modules\/([a-z0-9_-]+)\/module'/g)].map(m => m[1]))];
+    MODS = (await Promise.all(keys.map(k => fetch('modules/' + k + '/module.json', {cache: 'no-cache'}).then(r => r.json()).catch(() => null)))).filter(Boolean)
+      .sort((a, b) => (b.system ? 1 : 0) - (a.system ? 1 : 0) || a.name.localeCompare(b.name));
+  }catch(e){}
+
+  // a question in the page's own dialog; resolves true when the action is pressed
+  const ask = (title, what, ok) => new Promise(res => {
+    const d = $('ask'); $('askT').textContent = title; $('askW').textContent = what; $('askOk').textContent = ok;
+    const done = v => { $('askOk').onclick = $('askNo').onclick = d.onclose = null; if(d.open) d.close(); res(v); };
+    $('askOk').onclick = () => done(true); $('askNo').onclick = () => done(false); d.onclose = () => done(false);
+    d.showModal();
+  });
+
+  const ROLE = {admin: 'Admin', editor: 'Editor', viewer: 'Viewer', pending: 'Waiting for access'};
+  const day = s => { const d = new Date(s); return s && !isNaN(d) ? d.toLocaleDateString() : ''; };
+  const LOCK = '<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  let D = {homes: [], people: [], mods: [], emails: {}};
+
+  async function load(){
+    $('topMsg').textContent = ''; $('reload').disabled = true;
+    const [h, m, hm, em] = await Promise.all([
+      sb.from('households').select('id,name,join_code,created_at').order('created_at'),
+      sb.from('members').select('user_id,name,role,household_id,created_at'),
+      sb.from('household_modules').select('household_id,module'),
+      sb.rpc('admin_member_emails')]);
+    $('reload').disabled = false;
+    const err = h.error || m.error || hm.error;
+    if(err){ $('topMsg').textContent = 'Could not read the households: ' + err.message; return; }
+    D.homes = h.data || []; D.people = m.data || []; D.mods = hm.data || [];
+    D.emails = {}; (em.data || []).forEach(r => { D.emails[r.user_id] = r.email; });
+    if(em.error) $('topMsg').textContent = 'Email addresses are not shown: run supabase/admin.sql once.';
+    paint();
+  }
+
+  function paint(){
+    const q = $('q').value.trim().toLowerCase();
+    const peopleOf = id => D.people.filter(p => p.household_id === id).sort((a, b) => (a.role === 'admin' ? -1 : 0) - (b.role === 'admin' ? -1 : 0) || (a.name || '').localeCompare(b.name || ''));
+    const modsOf = id => new Set(D.mods.filter(x => x.household_id === id).map(x => x.module));
+    const hit = h => !q || (h.name || '').toLowerCase().includes(q) || peopleOf(h.id).some(p => (p.name || '').toLowerCase().includes(q) || (D.emails[p.user_id] || '').toLowerCase().includes(q));
+    const shown = D.homes.filter(hit);
+    $('sum').innerHTML = `<span class="nw"><span class="stat">${D.homes.length}</span> household${D.homes.length === 1 ? '' : 's'}</span> <span class="nw"><span class="stat">${D.people.length}</span> ${D.people.length === 1 ? 'person' : 'people'}</span>`;
+    if(!shown.length){ $('list').innerHTML = `<p class="empty">${D.homes.length ? 'No household matches.' : 'No households yet. A household is made when someone creates an account and chooses "Create a new household".'}</p>`; return; }
+    $('list').innerHTML = shown.map(h => {
+      const ppl = peopleOf(h.id), on = modsOf(h.id);
+      return `<section class="card" data-h="${esc(h.id)}">
+        <div class="hh-head">
+          <div><h2>${esc(h.name)}</h2>
+            <div class="muted small">${day(h.created_at) ? 'Created ' + esc(day(h.created_at)) + ' · ' : ''}${ppl.length} ${ppl.length === 1 ? 'person' : 'people'} · join code <span class="code">${esc(h.join_code)}</span></div></div>
+          <form class="rename" data-rename>
+            <input type="text" maxlength="80" value="${esc(h.name)}" aria-label="New name for ${esc(h.name)}">
+            <button type="submit">Rename</button>
+          </form>
+        </div>
+        <h3>People</h3>
+        <div class="people">${ppl.length ? ppl.map(p => `<div class="person"><div>${esc(p.name || 'Unnamed')}${D.emails[p.user_id] ? ` <span class="muted small">${esc(D.emails[p.user_id])}</span>` : ''}</div><span class="chip${p.role === 'pending' ? ' wait' : ''}">${esc(ROLE[p.role] || p.role)}</span></div>`).join('') : '<p class="muted small" style="margin:0">Nobody.</p>'}</div>
+        <h3>Modules</h3>
+        <div class="mods">${MODS.map(mo => mo.system
+          ? `<span class="mod sys" aria-pressed="true" title="A System module: every household has it">${LOCK}${esc(mo.name)}</span>`
+          : `<button type="button" class="mod" data-mod="${esc(mo.key)}" aria-pressed="${on.has(mo.key)}"><span class="tick"></span>${esc(mo.name)}</button>`).join('')}</div>
+        <div class="msg" data-msg></div>
+      </section>`;
+    }).join('');
+  }
+
+  const homeOf = el => { const c = el.closest('[data-h]'); return c && D.homes.find(h => h.id === c.dataset.h); };
+  const say = (el, t, ok) => { const m = el.closest('[data-h]').querySelector('[data-msg]'); m.textContent = t; m.classList.toggle('ok', !!ok); };
+
+  $('list').addEventListener('click', async e => {
+    const b = e.target.closest('[data-mod]'); if(!b) return;
+    const h = homeOf(b), key = b.dataset.mod, mo = MODS.find(x => x.key === key), turnOn = b.getAttribute('aria-pressed') !== 'true';
+    if(!turnOn && !await ask('Turn off ' + mo.name + '?', 'The ' + mo.name + ' page is no longer offered to ' + h.name + '. Nothing they saved is deleted: it comes back when the module is turned on again.', 'Turn off')) return;
+    b.disabled = true;
+    const r = turnOn ? await sb.from('household_modules').insert({household_id: h.id, module: key})
+                     : await sb.from('household_modules').delete().eq('household_id', h.id).eq('module', key);
+    b.disabled = false;
+    if(r.error){ say(b, 'Could not change ' + mo.name + ': ' + r.error.message); return; }
+    if(turnOn) D.mods.push({household_id: h.id, module: key}); else D.mods = D.mods.filter(x => !(x.household_id === h.id && x.module === key));
+    b.setAttribute('aria-pressed', String(turnOn));
+    say(b, mo.name + (turnOn ? ' is on' : ' is off') + ' for ' + h.name + '. They see it the next time they open Hearthlog.', true);
+  });
+  $('list').addEventListener('submit', async e => {
+    const f = e.target.closest('[data-rename]'); if(!f) return;
+    e.preventDefault();
+    const h = homeOf(f), name = f.querySelector('input').value.trim();
+    if(!name){ say(f, 'Give the household a name.'); return; }
+    if(name === h.name) return;
+    const r = await sb.from('households').update({name}).eq('id', h.id);
+    if(r.error){ say(f, 'Could not rename: ' + r.error.message); return; }
+    h.name = name; paint();
+  });
+  $('q').addEventListener('input', paint);
+  $('reload').addEventListener('click', load);
+  load();
+})();
+</script>
+</body>
+</html>
