@@ -4,12 +4,19 @@ A shared household database and dashboard (object types, classes and properties,
 
 ## Run it on Supabase
 
-1. In Supabase, SQL Editor: run `supabase/schema.sql`, then `supabase/docs.sql`.
+1. In Supabase, SQL Editor: run `supabase/schema.sql`, then `supabase/docs.sql`, `supabase/calendar.sql` and `supabase/phase2.sql`, in this order.
 2. In Supabase, Authentication, URL Configuration: set **Site URL** to the address where Hearthlog is hosted (for example the GitHub Pages address) and add it under **Redirect URLs**.
 3. Open `index.html` from that address. The first person to create an account becomes admin. Everyone after that waits until an admin gives them a role in Settings, Access.
 4. To bring data over from the claude.ai version: there, Settings, Backup, **Export**. Here, Settings, Backup, **Import an export file**.
 
-Google Drive and the Claude features only work in the claude.ai version for now.
+## Where things are stored (phase 2)
+
+- **Shared structure and objects**: in their own tables, one row per object type, class, property ... and one row per object (`objects`). Each row keeps the whole record in the column `data`; the main fields (title, ID, class, category, created) are shown as columns, so they can be read and filtered in Supabase's Table Editor. Filter `objects` by `collection` (knowledge, family, recipes, garage, avatars, fish, contacts).
+- **Personal data** (each person's journey, notes, settings): in `docs`, one row per person and document. Only its owner can read it.
+- **Attached files**: in Supabase Storage, private bucket `files`. A file opens through a link that works for one hour.
+- **Backup**: Settings, Backup, **Export** saves everything to a file on your computer. Keep a copy somewhere safe. Supabase's free plan does not keep automatic backups.
+
+`phase2.sql` moves the data from `docs` into the tables once; the old `docs` rows stay as a safety copy and the app no longer writes them. Before `phase2.sql` has run, the app keeps using `docs` as in phase 1.
 
 ## Google Calendar
 

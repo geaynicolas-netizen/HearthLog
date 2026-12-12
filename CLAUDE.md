@@ -40,18 +40,21 @@ It started as a single-file claude.ai artifact (`index.html`, about 7,000 lines,
 - `index.html` is the same file as the claude.ai artifact. Its first script loads `supabase-adapter.js` only when it is not running inside claude.ai.
 - `supabase-adapter.js` provides the claude.ai calls the app expects (`claude.use('db')`, `use('user')`, `use('downloads')`) on top of Supabase: email and password sign-in, roles in `members`, and the app's documents in the `docs` table (one row per path, live updates). New people wait as "pending" until an admin gives them a role.
 - Google Calendar: `use('gcal')` talks to the edge function `supabase/functions/gcal` (one household Google account, connected by an admin; tokens and the chosen calendars in table `gcal_connection`, which only the function can read). The admin picks which of that account's calendars to show (Calendar, Calendars): each has a label (whose it is), a colour, and one is the default for new events; free/busy-only calendars show as "Busy". It accepts the same `callTool('Google Calendar', 'list_events' | 'create_event', ...)` input as the claude.ai connector. Setup steps are in README.md.
-- Not available outside claude.ai yet: Google Drive and the Claude features (`use('mcp')`, `use('sample')` return nothing).
+- Google Drive and the Claude features (chat, recipe finder, icon and background generation) were removed. `use('mcp')` and `use('sample')` return nothing outside claude.ai.
+- Files: `use('assets')` stores attached files in Supabase Storage (private bucket `files`, phase 2 only). Their link is `sbfile:<path>`; the app asks `assets.resolve()` for a one-hour link when a file is opened or previewed.
 - Data was moved with Settings, Backup: Export (in the artifact) and Import (in the Supabase version, admins only). The import swaps the old account id for the new one.
-- Phase 2: move from `docs` to the relational tables in `schema.sql`.
+- Phase 2 (`supabase/phase2.sql`, done): structure and objects are one row each in their own tables. The app still reads and writes whole documents; `supabase-adapter.js` turns them into rows and writes only the rows that changed since what the device last knew, so people editing different objects no longer overwrite each other. Personal data stays in `docs`. Before phase2.sql has run, the adapter uses `docs`.
 
 ## Data model (Supabase)
 
-See `supabase/schema.sql`. In short:
+See `supabase/phase2.sql` (it replaces the structure and object tables of `schema.sql`, which were never used). In short:
 
-- Structure: `object_types`, `classes`, `properties`, `class_properties` (with `required` and `hidden` per class), `value_lists`, `value_list_items`, `workflows`, `nacls`, `modules`, `categories`.
-- Objects: `objects` (`num` is the ID), `property_values` (one JSON value per object and property), `files` (contents in Supabase Storage).
-- People: `members` with role `admin`, `editor` or `viewer`. The first user to sign in becomes admin.
-- Personal data (Journey, notes, page assets, settings): `user_docs`, one row per user and document; only its owner can read it.
+- Every row keeps the app's whole record in `data` (jsonb); main fields are generated columns (`name`, `num`, `title`, `class`, `category`, `created`, `created_by`) for reading in the Table Editor. Never write those columns; write `data`.
+- Structure: `object_types`, `classes`, `properties`, `value_lists`, `workflows`, `nacls`, `db_icons` (one row per entry, `sort` = position in the app's list). Knowledge categories: `categories`.
+- Objects: `objects`, key (`collection`, `grp`, `id`). `collection` is the app list (knowledge, family, avatars, garage, recipes, fish, contacts); `grp` is the profession for fish and contacts. `num` is the ID.
+- `collections`: one row per document that exists, plus values that are not lists (the next object ID, `numSeq`).
+- People: `members` with role `admin`, `editor`, `viewer` or `pending`. The first user to sign in becomes admin.
+- Personal data (Journey, notes, page assets, settings) and each person's own calendar boxes: `docs` (`data/users/<id>/...`, `calendars/<id>`); only the owner reads them.
 - Access: everyone signed in reads; admins change structure; admins and editors change objects.
 
 ## Pages (for orientation)

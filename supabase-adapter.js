@@ -114,6 +114,168 @@
     })());
   }
 
+  // ---------- phase 2: shared structure and objects as table rows ----------
+  // The app still reads and writes whole documents (structure/classes = {list}, objects/knowledge = {v: "..."}).
+  // Once supabase/phase2.sql has run, those documents are kept as one row per entry instead: a write only
+  // changes the rows that differ from what this device last knew of the database, so two people editing
+  // different objects at the same time no longer overwrite each other. Before phase2.sql has run, the docs
+  // table is used as in phase 1.
+  const STRUCT_TABLE = {objtypes: 'object_types', classes: 'classes', properties: 'properties', valuelists: 'value_lists', workflows: 'workflows', nacls: 'nacls', dbicons: 'db_icons'};
+  const TABLE_STRUCT = Object.fromEntries(Object.entries(STRUCT_TABLE).map(([k, t]) => [t, k]));
+  const OBJ_LIST = ['family', 'avatars', 'garage', 'recipes'], OBJ_GROUPED = ['fish', 'contacts'];
+  function p2Kind(path){
+    if(path.startsWith('structure/')) return STRUCT_TABLE[path.slice(10)] ? 'struct' : null;
+    if(path.startsWith('objects/')){ const n = path.slice(8); return n === 'knowledge' ? 'knowledge' : OBJ_LIST.includes(n) ? 'list' : OBJ_GROUPED.includes(n) ? 'grouped' : null; }
+    return null;
+  }
+  let p2On = null;   // promise: has phase2.sql run?
+  const isPhase2 = sb => p2On || (p2On = sb.from('collections').select('path').limit(1).then(({error}) => !error, () => false));
+  // the same data written in another key order is the same data
+  const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v === undefined ? null : v);
+  // the parts of each document: [part name, table, collection]
+  function p2Parts(path){
+    const k = p2Kind(path), n = path.split('/')[1];
+    if(k === 'struct') return [['rows', STRUCT_TABLE[n], null]];
+    if(k === 'knowledge') return [['cats', 'categories', null], ['items', 'objects', 'knowledge']];
+    return [['rows', 'objects', n]];
+  }
+  const P2 = new Map();   // path -> {ready, exists, extra, parts: {name: Map(key -> {sort, data, c})}, shown}
+  const rowKey = r => (r.grp || '') + '\u0001' + r.id;
+  async function p2Fetch(sb, table, collection){
+    const out = [];
+    for(let from = 0; ; from += 1000){
+      let q = sb.from(table).select(table === 'objects' ? 'grp,id,sort,data' : 'id,sort,data').order('sort').range(from, from + 999);
+      if(collection) q = q.eq('collection', collection);
+      const {data, error} = await q; if(error) throw error;
+      out.push(...data); if(data.length < 1000) return out;
+    }
+  }
+  function p2Load(sb, path){
+    let st = P2.get(path);
+    if(st) return st.ready;
+    st = {exists: false, extra: {}, parts: null, shown: null};
+    P2.set(path, st);
+    st.ready = (async () => {
+      const [{data: col, error}, ...rows] = await Promise.all([sb.from('collections').select('extra').eq('path', path).maybeSingle()]
+        .concat(p2Parts(path).map(([, t, c]) => p2Fetch(sb, t, c))));
+      if(error) throw error;
+      const parts = {}; p2Parts(path).forEach(([name], i) => { const m = new Map(); rows[i].forEach(r => m.set(rowKey(r), {sort: r.sort, data: r.data, c: canon(r.data)})); parts[name] = m; }); st.parts = parts;
+      st.exists = !!col || Object.values(st.parts).some(m => m.size > 0); st.extra = (col && col.extra) || {};
+      st.shown = canon(p2Shape(path, st));
+      return st;
+    })();
+    st.ready.catch(() => P2.delete(path));
+    return st.ready;
+  }
+  const sorted = m => [...m.values()].sort((a, b) => a.sort - b.sort).map(r => r.data);
+  // what the app expects for this document
+  function p2Shape(path, st){
+    const k = p2Kind(path);
+    if(k === 'struct') return sorted(st.parts.rows);
+    if(k === 'knowledge') return {cats: sorted(st.parts.cats), items: sorted(st.parts.items), ...st.extra};
+    if(k === 'list') return sorted(st.parts.rows);
+    const g = {}; [...st.parts.rows.entries()].sort((a, b) => a[1].sort - b[1].sort).forEach(([key, r]) => { (g[key.split('\u0001')[0]] = g[key.split('\u0001')[0]] || []).push(r.data); });
+    return g;
+  }
+  const p2Value = (path, st) => p2Kind(path) === 'struct' ? {list: p2Shape(path, st), t: Date.now()} : {v: JSON.stringify(p2Shape(path, st)), t: Date.now()};
+  // the app's document -> {part: [[key, grp, id, data], ...]} and extra
+  function p2Split(path, value){
+    const k = p2Kind(path), ent = (arr, grp) => (Array.isArray(arr) ? arr : []).filter(x => x && x.id != null).map(x => [(grp || '') + '\u0001' + x.id, grp || '', String(x.id), x]);
+    if(k === 'struct') return {parts: {rows: ent(value && value.list)}, extra: null};
+    let v = value && value.v; if(typeof v === 'string'){ try{ v = JSON.parse(v); }catch(e){ v = null; } }
+    if(k === 'knowledge'){ const {cats, items, ...extra} = v || {}; return {parts: {cats: ent(cats), items: ent(items)}, extra}; }
+    if(k === 'list') return {parts: {rows: ent(v)}, extra: null};
+    const rows = []; Object.entries(v && typeof v === 'object' ? v : {}).forEach(([grp, arr]) => rows.push(...ent(arr, grp)));
+    return {parts: {rows}, extra: null};
+  }
+  async function p2Write(sb, path, value){
+    const st = await p2Load(sb, path);
+    const {parts, extra} = p2Split(path, value), undo = [];
+    const jobs = [];
+    for(const [name, table, collection] of p2Parts(path)){
+      const base = st.parts[name], next = new Map(), ups = [], dels = [];
+      (parts[name] || []).forEach(([key, grp, id, data], sort) => {
+        if(next.has(key)) return;   // the same entry twice in a list: keep the first
+        const c = canon(data); next.set(key, {sort, data, c});
+        const b = base.get(key);
+        if(!b || b.c !== c || b.sort !== sort) ups.push(collection ? {collection, grp, id, sort, data} : {id, sort, data});
+      });
+      base.forEach((b, key) => { if(!next.has(key)) dels.push(key); });
+      // what this device knows of the database changes now; it is put back if the write fails
+      undo.push([base, new Map(base)]);
+      next.forEach((r, key) => base.set(key, r)); dels.forEach(key => base.delete(key));
+      for(let i = 0; i < ups.length; i += 100) jobs.push(() => sb.from(table).upsert(ups.slice(i, i + 100), {onConflict: collection ? 'collection,grp,id' : 'id'}));
+      const byGrp = {}; dels.forEach(key => { const [grp, id] = key.split('\u0001'); (byGrp[grp] = byGrp[grp] || []).push(id); });
+      Object.entries(byGrp).forEach(([grp, ids]) => { for(let i = 0; i < ids.length; i += 100){ let q = sb.from(table).delete().in('id', ids.slice(i, i + 100)); if(collection) q = q.eq('collection', collection).eq('grp', grp); jobs.push(() => q); } });
+    }
+    const oldExtra = st.extra, newExtra = extra || {};
+    if(!st.exists || canon(oldExtra) !== canon(newExtra)) jobs.push(() => sb.from('collections').upsert({path, extra: newExtra}, {onConflict: 'path'}));
+    st.extra = newExtra; st.exists = true;
+    st.shown = canon(p2Shape(path, st));
+    try{
+      for(const job of jobs){ const {error} = await job(); if(error) throw error; }
+    }catch(e){
+      undo.forEach(([m, old]) => { m.clear(); old.forEach((v, k) => m.set(k, v)); }); st.extra = oldExtra;
+      st.shown = canon(p2Shape(path, st));
+      throw e;
+    }
+  }
+  // live: a row changed on another device (or this one) -> the documents it belongs to are sent to the app again
+  let p2Channel = null; const p2Due = new Map();
+  function p2Deliver(path){
+    clearTimeout(p2Due.get(path));
+    p2Due.set(path, setTimeout(() => {
+      const st = P2.get(path); if(!st || !st.parts) return;
+      const c = canon(p2Shape(path, st)); if(c === st.shown) return;
+      st.shown = c; const value = p2Value(path, st);
+      (listeners.get(path) || []).forEach(cb => { try{ cb(snap(true, value)); }catch(e){} });
+    }, 150));
+  }
+  function p2Watch(sb){
+    if(p2Channel) return;
+    p2Channel = sb.channel('phase2');
+    Object.keys(TABLE_STRUCT).concat(['categories', 'objects', 'collections']).forEach(table => {
+      p2Channel.on('postgres_changes', {event: '*', schema: 'public', table}, async p => {
+        const row = p.new && Object.keys(p.new).length ? p.new : null, old = p.old || {};
+        const r = row || old;
+        const path = table === 'collections' ? r.path : TABLE_STRUCT[table] ? 'structure/' + TABLE_STRUCT[table] : table === 'categories' ? 'objects/knowledge' : 'objects/' + r.collection;
+        const st = P2.get(path); if(!st || !st.parts) return;   // not loaded on this device: nothing to update
+        if(table === 'collections'){ if(row){ st.exists = true; st.extra = row.extra || {}; } p2Deliver(path); return; }
+        const name = table === 'categories' ? 'cats' : table === 'objects' && r.collection === 'knowledge' ? 'items' : 'rows';
+        const key = rowKey(r);
+        if(p.eventType === 'DELETE'){ st.parts[name].delete(key); p2Deliver(path); return; }
+        let data = row.data, sort = row.sort;
+        if(data === undefined){   // very large rows arrive without their contents: read the row
+          let q = sb.from(table).select('sort,data').eq('id', row.id); if(table === 'objects') q = q.eq('collection', row.collection).eq('grp', row.grp || '');
+          const {data: one} = await q.maybeSingle(); if(!one) return; data = one.data; sort = one.sort;
+        }
+        st.parts[name].set(key, {sort, data, c: canon(data)});
+        p2Deliver(path);
+      });
+    });
+    p2Channel.subscribe();
+  }
+
+  // ---------- files attached to objects (phase 2: Supabase Storage, private bucket "files") ----------
+  // A file is linked as "sbfile:<path>"; opening it asks for a link that works for one hour.
+  const assets = {
+    async upload(file){
+      const {sb} = await start();
+      const name = String(file.name || 'file').replace(/[^A-Za-z0-9._-]+/g, '_').slice(-120) || 'file';
+      const path = crypto.randomUUID() + '/' + name;
+      const {error} = await sb.storage.from('files').upload(path, file, {contentType: file.type || 'application/octet-stream', upsert: false});
+      if(error) throw error;
+      return {id: path, url: 'sbfile:' + path};
+    },
+    async delete(id){ const {sb} = await start(); if(String(id).includes('/')) await sb.storage.from('files').remove([id]); },
+    async resolve(url){
+      if(!/^sbfile:/.test(url || '')) return url;
+      const {sb} = await start();
+      const {data, error} = await sb.storage.from('files').createSignedUrl(url.slice(7), 3600);
+      if(error) throw error; return data.signedUrl;
+    }
+  };
+
   // ---------- documents (table docs) with live updates ----------
   const snap = (exists, data) => ({exists: () => exists, data: () => data});
   const listeners = new Map();   // path -> [callback]
@@ -132,6 +294,7 @@
     return {
       async get(){
         const {sb} = await start();
+        if(p2Kind(path) && await isPhase2(sb)){ const st = await p2Load(sb, path); return snap(st.exists, st.exists ? p2Value(path, st) : null); }
         if(roleId){ const {data} = await sb.from('members').select('role').eq('user_id', roleId).maybeSingle(); return snap(!!data, data ? {role: roleOf(data)} : null); }
         const {data, error} = await sb.from('docs').select('data').eq('path', path).maybeSingle();
         if(error) throw error;
@@ -139,6 +302,7 @@
       },
       async set(value){
         const {sb} = await start();
+        if(p2Kind(path) && await isPhase2(sb)) return p2Write(sb, path, value);
         if(roleId){
           const role = value && value.role ? value.role : 'pending';
           const {error} = await sb.from('members').update({role}).eq('user_id', roleId);
@@ -158,7 +322,7 @@
                 p => { if(alive && p.new) cb(snap(true, {role: roleOf(p.new)})); }).subscribe();
               return;
             }
-            watchDocs(sb);
+            if(p2Kind(path) && await isPhase2(sb)) p2Watch(sb); else watchDocs(sb);
             const arr = listeners.get(path) || []; arr.push(cb); listeners.set(path, arr);
             const first = await this.get(); if(alive) cb(first);
           }catch(e){ if(onError) onError(e); }
@@ -261,7 +425,7 @@
     }
   };
 
-  // Google Drive and Claude (mcp, sample) are claude.ai services: not available here yet.
+  // Google Drive and Claude (mcp, sample) are claude.ai services and are not used outside claude.ai.
   window.HEARTHLOG_HOST = 'supabase';
   window.claude = {
     use: async name => {
@@ -269,6 +433,7 @@
       if(name === 'user'){ await start(); return userApi; }
       if(name === 'downloads') return downloads;
       if(name === 'gcal'){ await start(); return gcal; }
+      if(name === 'assets'){ const {sb} = await start(); return await isPhase2(sb) ? assets : null; }
       return null;
     }
   };

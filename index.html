@@ -295,8 +295,6 @@ input::placeholder,textarea::placeholder{color:#a7b2ac;opacity:1}
 .kt-form .txt{width:100%}
 .kt-form .kt-row label{flex:1 1 140px}
 .kt-form .kt-check{display:flex;flex-direction:row;align-items:center;gap:8px;color:var(--ink);flex:0 0 auto}
-.kt-find{display:grid;gap:6px;padding:10px 12px;background:rgba(134,192,156,.2);border-radius:4px}
-.kt-find .txt{flex:1 1 200px;width:auto}
 .kt-rlist{gap:6px}
 .kt-rrow{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--glass-edge);background:var(--glass);border-radius:4px}
 .kt-rname{display:grid;flex:1;min-width:0}
@@ -483,9 +481,6 @@ body.bg-mood,body.bg-wall{background:#e4ebe7}
 .sec-head .icon-group-title{margin:0}
 .sec-add{padding:2px 12px;font-size:1.1rem;line-height:1.3}
 .row-end{display:flex;align-items:center;gap:12px}
-.gen-prev{width:160px;height:160px;margin:0 auto;display:grid;place-items:center;transition:opacity .3s}
-.gen-prev svg{width:100%;height:100%;overflow:visible}
-.gen-prev.busy{opacity:.35}
 .ct-wrap{margin:18px 0}
 .fs-wrap{margin:18px 0}
 .fs-bar{display:flex;justify-content:flex-end;margin-bottom:10px}
@@ -530,11 +525,6 @@ body.bg-mood,body.bg-wall{background:#e4ebe7}
 .slot-ico-btn svg[viewBox="0 0 24 24"]{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .slot .slot-ico{display:block;width:78%;height:78%;font-style:normal}
 .slot .slot-ico svg{width:100%;height:100%;overflow:visible}
-.gen-row{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
-.gen-row .txt{max-width:260px}
-.gen-bg-prev{width:100%;max-width:320px;aspect-ratio:16/10;margin:0 auto;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.4);display:grid;place-items:center;transition:opacity .3s}
-.gen-bg-prev img{width:100%;height:100%;object-fit:cover}
-.gen-bg-prev.busy{opacity:.35}
 .pbg-pic{display:flex;flex-direction:column;gap:8px;margin:6px 0 4px}
 .pbg-prev{width:100%;max-width:360px;height:110px;border-radius:12px;border:1px solid var(--glass-edge);background-size:cover;background-position:center}
 .pbg-btns{display:flex;gap:8px;flex-wrap:wrap}
@@ -1047,12 +1037,6 @@ dialog .txt{min-width:0;width:100%}
         <div class="char-name-wrap"><div class="char-name-head"><label class="char-lbl" for="chName">Household</label><span class="char-actions"><span class="muted small" id="chHint" aria-live="polite"></span><button class="nb primary" type="button" id="chToggle">Save</button></span></div><input class="txt char-name" id="chName" type="text" maxlength="24" placeholder="Your name"></div>
         <div class="char-week" id="charWeek"></div>
         <div class="char-top" id="charTop" aria-label="Professions"></div>
-        <section class="cc-chat" id="ccChat" aria-label="Chat with Claude" hidden>
-          <div class="cc-head"><strong>Ask Claude</strong><button class="nb" type="button" id="ccClear" hidden>Clear</button></div>
-          <div class="cc-log" id="ccLog" role="log" aria-live="polite"></div>
-          <form class="cc-form" id="ccForm" autocomplete="off"><textarea class="txt" id="ccInput" rows="2" maxlength="2000" placeholder="Ask about your week, plans or ideas" aria-label="Message to Claude"></textarea><button class="cc-mic" type="button" id="ccMic" aria-label="Speak to Claude" aria-pressed="false" title="Speak to Claude" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="nb primary" type="submit" id="ccSend">Send</button></form>
-          <p class="muted small cc-note">Claude sees your question and this week's list. Nothing is saved.</p>
-        </section>
         <div class="char-stat"><span class="char-lbl">Height</span><span class="char-val"><input class="txt" id="chHeight" type="number" min="0" max="260" inputmode="decimal" placeholder="0"><em>cm</em></span></div>
         <div class="char-stat"><span class="char-lbl">Weight</span><span class="char-val"><input class="txt" id="chWeight" type="number" min="0" max="400" inputmode="decimal" placeholder="0"><em>kg</em></span></div>
         <div class="char-stat"><span class="char-lbl">Age</span><span class="char-val"><input class="txt" id="chAge" type="number" min="0" max="120" inputmode="numeric" placeholder="0"><em>yrs</em></span></div>
@@ -1309,17 +1293,9 @@ dialog .txt{min-width:0;width:100%}
 
           <section class="pane" id="cat-backup">
             <h3 class="pane-title">Backup</h3>
-            <p class="row-hint" style="margin:0 0 6px">Save everything in Hearthbook to Google Drive, or bring it back on another browser. Each backup is a new file named Hearthbook backup with the date.</p>
+            <p class="row-hint" style="margin:0 0 6px">Save a copy of everything to a file on this device, or bring a copy back.</p>
             <div class="row">
-              <div><div class="row-label">Back up to Google Drive</div><div class="row-hint">Creates a new file in your Drive</div></div>
-              <div class="row-end"><button class="nb" type="button" id="bkSave">Back up now</button></div>
-            </div>
-            <div class="row">
-              <div><div class="row-label">Restore from Google Drive</div><div class="row-hint">Replaces what is in this browser with a backup</div></div>
-              <div class="row-end"><button class="nb" type="button" id="bkFind">Find backups</button></div>
-            </div>
-            <div class="row">
-              <div><div class="row-label">Export everything to a file</div><div class="row-hint">The shared database and your own data, in one file. Use it to move Hearthlog to Supabase.</div></div>
+              <div><div class="row-label">Export everything to a file</div><div class="row-hint">The shared database and your own data, in one file. Keep it somewhere safe as a backup.</div></div>
               <div class="row-end"><button class="nb" type="button" id="xpSave">Export</button></div>
             </div>
             <div class="row admin-only-row">
@@ -1327,8 +1303,6 @@ dialog .txt{min-width:0;width:100%}
               <div class="row-end"><input type="file" id="xpFile" accept="application/json,.json" hidden><button class="nb" type="button" id="xpPick">Choose file</button><button class="nb danger" type="button" id="xpGo" hidden>Yes, replace everything</button></div>
             </div>
             <p class="muted small" id="xpMsg" aria-live="polite"></p>
-            <p class="muted small" id="bkMsg" aria-live="polite"></p>
-            <ul class="kitems" id="bkList"></ul>
           </section>
 
           <section class="pane active" id="cat-character">
@@ -1399,8 +1373,7 @@ dialog .txt{min-width:0;width:100%}
                   <label class="bg-color"><span class="muted small">Colour 1</span><input type="color" id="bgC1" aria-label="Gradient colour 1"></label>
                   <label class="bg-color"><span class="muted small">Colour 2</span><input type="color" id="bgC2" aria-label="Gradient colour 2"></label>
                 </div>
-                <div class="sec-head"><h4 class="icon-group-title">Secondary backgrounds</h4><span class="gen-row"><input class="txt" id="bgGenName" type="text" maxlength="40" placeholder="Describe a background, e.g. Autumn leaves" aria-label="New background description"><button class="nb" type="button" id="bgGen">Generate background</button></span><button class="nb sec-add" type="button" data-bg-add="secondary" aria-label="Add secondary background">+</button></div>
-                <span class="muted small" id="bgGenMsg" aria-live="polite"></span>
+                <div class="sec-head"><h4 class="icon-group-title">Secondary backgrounds</h4><button class="nb sec-add" type="button" data-bg-add="secondary" aria-label="Add secondary background">+</button></div>
                 <div id="bgSecondary"></div>
                 <input type="file" id="bgFile" accept="image/*" hidden>
                 <span class="muted small" id="bgMsg" aria-live="polite"></span>
@@ -1418,7 +1391,6 @@ dialog .txt{min-width:0;width:100%}
             </div>
             <div class="asset-pane" id="asset-icons">
               <div class="sync-bar"><p class="row-hint" style="margin:0">Every icon used on this page.</p></div>
-              <div class="sync-bar"><input class="txt" id="iconGenName" type="text" maxlength="40" placeholder="Describe a new icon, e.g. Gardening" aria-label="New icon description" style="max-width:280px"><button class="nb" type="button" id="iconGen">Generate icon</button><span class="muted small" id="iconGenMsg" aria-live="polite"></span></div>
               <div id="iconGrid"></div>
             </div>
           </section>
@@ -1656,22 +1628,6 @@ dialog .txt{min-width:0;width:100%}
     <h3 id="slotIconTitle" class="pane-title" style="margin:0"></h3>
     <div class="pick-icons" id="slotIconGrid" role="radiogroup" aria-label="Slot icon"></div>
     <div class="dlg-foot"><button class="nb" type="button" id="slotIconCancel">Cancel</button><button class="nb" type="button" id="slotIconClear">Remove icon</button></div>
-  </form>
-</dialog>
-<dialog id="bgGenDlg" aria-labelledby="bgGenTitle">
-  <form method="dialog" onsubmit="return false" autocomplete="off">
-    <h3 id="bgGenTitle" class="pane-title" style="margin:0"></h3>
-    <div class="gen-bg-prev" id="bgGenPrev" aria-live="polite"></div>
-    <p class="muted small" id="bgGenDlgMsg" aria-live="polite" style="margin:0;min-height:1.2em;text-align:center"></p>
-    <div class="dlg-foot"><button class="nb" type="button" id="bgGenCancel">Cancel</button><button class="nb" type="button" id="bgGenRegen">Regenerate</button><button class="nb primary" type="button" id="bgGenAccept" disabled>Accept</button></div>
-  </form>
-</dialog>
-<dialog id="genDlg" aria-labelledby="genTitle">
-  <form method="dialog" onsubmit="return false" autocomplete="off">
-    <h3 id="genTitle" class="pane-title" style="margin:0"></h3>
-    <div class="gen-prev" id="genPrev" aria-live="polite"></div>
-    <p class="muted small" id="genDlgMsg" aria-live="polite" style="margin:0;min-height:1.2em;text-align:center"></p>
-    <div class="dlg-foot"><button class="nb" type="button" id="genCancel">Cancel</button><button class="nb" type="button" id="genRegen">Regenerate</button><button class="nb primary" type="button" id="genAccept" disabled>Accept</button></div>
   </form>
 </dialog>
 <dialog id="profDlg" aria-labelledby="profTitle">
@@ -2833,6 +2789,8 @@ dialog .txt{min-width:0;width:100%}
   // Files can be attached to items in the Documents category. They are stored with the page's asset storage.
   let ASSETS = null;
   try{ if(window.claude && claude.use) claude.use('assets').then(a => { ASSETS = a || null; if(itDlg.open) paintFiles(); }).catch(() => {}); }catch(e){}
+  // Supabase version: files are private; a link that works for an hour is asked for when one is opened
+  const fileHref = async f => (ASSETS && ASSETS.resolve && /^sbfile:/.test(f.url || '')) ? ASSETS.resolve(f.url) : f.url;
   const itFiles = document.getElementById('itFiles');
   const fmtSize = n => n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' kB';
   function isDocItem(it){
@@ -2904,6 +2862,8 @@ dialog .txt{min-width:0;width:100%}
     tabs.innerHTML = '';
     const show = async f => {
       const t = ++pvToken;
+      try{ f = {...f, url: await fileHref(f)}; }catch(e){}
+      if(t !== pvToken) return;
       document.getElementById('pvTitle').textContent = f.name;
       pvBody.innerHTML = '';
       const kind = fileKind(f.name);
@@ -2937,6 +2897,13 @@ dialog .txt{min-width:0;width:100%}
   pvDlg.addEventListener('click', e => { if(e.target === pvDlg) pvShut(); });
   pvDlg.addEventListener('close', () => { pvToken++; pvBody.innerHTML = ''; });
   itFiles.addEventListener('click', async e => {
+    const link = e.target.closest('a[href^="sbfile:"]');
+    if(link){
+      e.preventDefault();
+      const w = window.open('', '_blank');
+      try{ const u = await fileHref({url: link.getAttribute('href')}); if(w) w.location.href = u; else location.href = u; }catch(err){ if(w) w.close(); }
+      return;
+    }
     const pv = e.target.closest('[data-file-preview]');
     if(pv && itEditing){ const f = (itEditing.files || []).find(x => x.id === pv.dataset.filePreview); if(f) previewFiles([f]); return; }
     if(e.target.closest('[data-file-add]')){ document.getElementById('itFileInput').click(); return; }
@@ -4511,61 +4478,6 @@ dialog .txt{min-width:0;width:100%}
     }
   }
 
-  // ---------- Character page: chat with Claude ----------
-  (function claudeChat(){
-    const box = document.getElementById('ccChat'), log = document.getElementById('ccLog'), form = document.getElementById('ccForm'), inp = document.getElementById('ccInput'), send = document.getElementById('ccSend'), clr = document.getElementById('ccClear');
-    if(!box) return;
-    let sample = null, asked = false, ctl = null; const hist = [];
-    const bubble = (role, text) => { const d = document.createElement('div'); d.className = 'cc-msg ' + role; d.textContent = text; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; };
-    function ensure(){
-      if(asked) return; asked = true;
-      try{ if(window.claude && window.claude.use) window.claude.use('sample').then(s => { sample = s; box.hidden = !s; }).catch(() => {}); }catch(e){}
-    }
-    // the chat appears once Claude is available for this page
-    ensure();
-    // microphone: speech is written into the box as you talk; press again to send it to Claude
-    const mic = document.getElementById('ccMic'); let dict = null, base = '', heard = '', listening = false, sawOn = false;
-    try{ if(window.claude && window.claude.use) window.claude.use('dictation').then(d => {
-      if(!d) return; dict = d; mic.hidden = false;
-      d.onPartial(({text}) => { if(listening) inp.value = (base + ' ' + heard + ' ' + (text || '')).replace(/\s+/g, ' ').trim(); });
-      d.onFinal(({text}) => { if(listening){ heard = (heard + ' ' + (text || '')).trim(); inp.value = (base + ' ' + heard).replace(/\s+/g, ' ').trim(); } });
-      d.onState(({state}) => {
-        const on = state === 'listening'; mic.classList.toggle('on', on); mic.setAttribute('aria-pressed', String(on));
-        if(on) sawOn = true;
-        if(listening && sawOn && !on){ listening = false; sawOn = false; const t = inp.value.trim(); if(t && !ctl){ inp.value = ''; ask(t); } }
-      });
-    }).catch(() => {}); }catch(e){}
-    mic.addEventListener('click', () => {
-      if(!dict) return;
-      if(listening){ dict.stop().catch(() => {}); return; }
-      base = inp.value.trim(); heard = ''; listening = true; sawOn = false; inp.focus();
-      dict.start().catch(e => { listening = false; mic.classList.remove('on'); if(e && e.code === 'not_granted') mic.hidden = true; });
-    });
-    const sys = () => 'You are a friendly assistant inside a family dashboard called Hearthlog' + (SAVED && SAVED.household ? ' for the household "' + SAVED.household + '"' : '') + '. Answer briefly and practically in plain text, without markdown headings. Today is ' + new Date().toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}) + '. The family\'s list for this week:\n' + (CWTXT || '(nothing planned)') + '\nUse metric units.';
-    async function ask(text){
-      if(ctl || !sample) return;
-      hist.push({role: 'user', content: text}); bubble('me', text);
-      const out = bubble('ai', 'Thinking…'); ctl = new AbortController(); send.textContent = 'Stop'; clr.hidden = false;
-      const msgs = hist.map((m, i) => i === 0 ? {role: 'user', content: sys() + '\n\nQuestion: ' + m.content} : m);
-      try{
-        const r = await sample(msgs, {signal: ctl.signal, cache: false, onText: ({text}) => { out.textContent = text || 'Thinking…'; log.scrollTop = log.scrollHeight; }});
-        out.textContent = r.text || ''; hist.push({role: 'assistant', content: r.text || ''});
-      }catch(e){
-        const c = e && e.code, part = e && e.text;
-        if(c === 'cancelled'){ out.textContent = (part || '') + ' (stopped)'; if(part) hist.push({role: 'assistant', content: part}); else hist.pop(); }
-        else{ hist.pop(); out.textContent = c === 'rate_limited' ? 'Too many questions just now. Try again in a minute.' : (c === 'not_granted' ? 'Claude is not available for this page.' : 'Claude could not answer. Try again.'); out.classList.add('err'); }
-      }finally{ ctl = null; send.textContent = 'Send'; }
-    }
-    form.addEventListener('submit', e => {
-      e.preventDefault();
-      if(ctl){ ctl.abort(); return; }
-      const t = inp.value.trim(); if(!t) return; inp.value = ''; ask(t);
-    });
-    inp.addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); form.requestSubmit(); } });
-    clr.addEventListener('click', () => { if(ctl) ctl.abort(); hist.length = 0; log.innerHTML = ''; clr.hidden = true; });
-  })();
-
-
   // ---------- full screen button ----------
   (function(){
     const b = document.getElementById('fsBtn'); if(!b) return;
@@ -4773,12 +4685,6 @@ dialog .txt{min-width:0;width:100%}
     const q = KV.q.trim().toLowerCase();
     return KT.recipes.filter(r => (KV.cat === 'All' || r.cat === KV.cat) && r.time <= KV.max && (!KV.fav || KT.saved[r.id]) && (!q || (r.name + ' ' + r.ing.map(i => i[2]).join(' ')).toLowerCase().includes(q)));
   };
-  let ktSample = null, ktSampleAsked = false;
-  function ktGetSample(){
-    if(ktSampleAsked) return;
-    ktSampleAsked = true;
-    try{ if(window.claude && window.claude.use) window.claude.use('sample').then(s => { if(s){ ktSample = s; if(ktBox && KV.tab === 'manage') ktPaint(); } }).catch(() => {}); }catch(e){}
-  }
   let ktBox = null;
   function ktHead(){
     const tabs = [['recipes', 'Recipes'], ['manage', 'All recipes'], ['week', 'Week plan']];
@@ -4805,9 +4711,8 @@ dialog .txt{min-width:0;width:100%}
   }
   function ktManage(){
     const R = KT.recipes;
-    const finder = ktSample ? `<div class="kt-find"><b>Find a recipe with Claude</b><div class="kt-row"><input class="txt" type="text" id="ktFind" maxlength="80" placeholder="Type a dish name, for example Karelian pies" aria-label="Dish name to look up"${KV.finding ? ' disabled' : ''}><button class="nb" type="button" id="ktFindBtn">${KV.finding ? 'Stop' : 'Find recipe'}</button></div><span class="muted small" aria-live="polite">${esc(KV.findMsg || 'Claude writes the recipe for four in metric units and fills in the form below. Check it before you add it.')}</span></div>` : '';
     const d = KV.draft || {name: '', cat: 'Dinner', time: 30, level: 'Easy', kids: true, ing: '', steps: ''};
-    const form = KV.formOpen ? `<div class="kt-form">${finder}<label>Recipe name<input class="txt" type="text" id="kfName" maxlength="80" value="${esc(d.name)}"></label>
+    const form = KV.formOpen ? `<div class="kt-form"><label>Recipe name<input class="txt" type="text" id="kfName" maxlength="80" value="${esc(d.name)}"></label>
       <div class="kt-row"><label>Category<select class="txt" id="kfCat">${KT_CATS.slice(1).map(c => `<option${c === d.cat ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
       <label>Total time (minutes)<input class="txt" type="number" id="kfTime" min="1" max="600" value="${d.time}"></label>
       <label>Difficulty<select class="txt" id="kfLevel">${['Easy', 'Medium', 'Hard'].map(c => `<option${c === d.level ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
@@ -4864,26 +4769,8 @@ dialog .txt{min-width:0;width:100%}
     if(!g('kfName')) return;
     KV.draft = {name: g('kfName').value, cat: g('kfCat').value, time: g('kfTime').value, level: g('kfLevel').value, kids: g('kfKids').checked, ing: g('kfIng').value, steps: g('kfSteps').value};
   }
-  async function ktFindRecipe(){
-    if(KV.finding){ if(KV.ctl) KV.ctl.abort(); return; }
-    const dish = (ktBox.querySelector('#ktFind') || {}).value;
-    if(!dish || !dish.trim()){ KV.findMsg = 'Type a dish name first.'; ktReadDraft(); ktPaint(); return; }
-    ktReadDraft(); KV.finding = true; KV.ctl = new AbortController(); KV.findMsg = 'Claude is writing the recipe…'; ktPaint();
-    const prompt = 'You are filling in a recipe form for a family kitchen app. Requested dish: ' + JSON.stringify(dish.trim()) + '.\nWrite a well-known, reliable home-cooking version for 4 servings. Use metric units only (g, ml, °C), never cups, ounces or °F.\nReply with ONLY a JSON object, no markdown, in exactly this shape:\n{"name": string, "category": "Breakfast" | "Dinner" | "Soup" | "Baking", "time": total minutes as an integer, "level": "Easy" | "Medium" | "Hard", "kids": boolean, "ingredients": [string], "steps": [string]}\nEach ingredient is one line that starts with its amount, such as "400 g penne", "2 garlic cloves" or "150 ml cream". Use g or ml for weights and volumes and a plain count for whole items; give even salt an amount, such as "5 g salt". Write 3 to 8 short steps.\nIf the request is not a food or drink recipe, reply with {"error": "not a recipe"} instead.';
-    try{
-      const d = await ktSample.json(prompt, {signal: KV.ctl.signal});
-      if(!d || d.error || !Array.isArray(d.ingredients) || !d.ingredients.length || !d.name) KV.findMsg = 'That does not look like a recipe. Try another dish name.';
-      else{
-        KV.draft = {name: String(d.name).slice(0, 80), cat: KT_CATS.slice(1).includes(d.category) ? d.category : 'Dinner', time: Math.max(1, Math.min(600, parseInt(d.time, 10) || 30)), level: ['Easy', 'Medium', 'Hard'].includes(d.level) ? d.level : 'Easy', kids: !!d.kids, ing: d.ingredients.map(String).join('\n'), steps: (Array.isArray(d.steps) ? d.steps : []).map(String).join('\n')};
-        KV.findMsg = 'Filled in below. Check the details, then press Add recipe.';
-      }
-    }catch(e){
-      const c = e && e.code;
-      KV.findMsg = c === 'cancelled' ? 'Stopped.' : (c === 'not_granted' || c === 'sampling_disabled' || c === 'not_declared' || c === 'capability_disabled' || c === 'capability_removed') ? 'Claude is not available for this page. You can still type the recipe in yourself.' : c === 'rate_limited' ? 'Too many requests right now. Try again in a little while.' : 'Could not get a recipe this time. Press Find recipe to try again.';
-    }finally{ KV.finding = false; KV.ctl = null; ktPaint(); }
-  }
   function mountKitchen(box){
-    ktBox = box; ktGetSample(); ktPaint();
+    ktBox = box; ktPaint();
     box.addEventListener('input', e => {
       if(e.target.id === 'ktQ'){ KV.q = e.target.value; ktPaint(); }
     });
@@ -4907,7 +4794,6 @@ dialog .txt{min-width:0;width:100%}
         case 'ktSave': KT.saved[KV.sel] = !KT.saved[KV.sel]; ktSave(); ktPaint(); return;
         case 'ktAdd': ktReadDraft(); KV.formOpen = !KV.formOpen; ktPaint(); return;
         case 'kfCancel': KV.formOpen = false; KV.draft = null; ktPaint(); return;
-        case 'ktFindBtn': ktFindRecipe(); return;
         case 'kfAdd': {
           ktReadDraft(); const d = KV.draft, name = d.name.trim(), time = parseInt(d.time, 10), ing = ktParseIng(d.ing), steps = d.steps.split('\n').map(l => l.trim()).filter(Boolean);
           const err = !name ? 'Give the recipe a name.' : !(time > 0) ? 'Enter the total time in minutes.' : !ing.length ? 'Add at least one ingredient.' : '';
@@ -6389,62 +6275,6 @@ dialog .txt{min-width:0;width:100%}
     });
     return out;
   }
-  // Generate a new icon in the existing flat, dark-outlined, grey two-tone style.
-  let genT, genCtl = null;
-  function genMsg(t, keep){
-    const m = document.getElementById('iconGenMsg'); clearTimeout(genT); m.classList.remove('fade'); m.textContent = t;
-    if(!keep) genT = setTimeout(() => { m.classList.add('fade'); genT = setTimeout(() => { m.textContent = ''; m.classList.remove('fade'); }, 400); }, 5000);
-  }
-  function cleanSvg(txt){
-    const doc = new DOMParser().parseFromString(String(txt), 'image/svg+xml');
-    const root = doc.documentElement;
-    if(!root || root.nodeName.toLowerCase() !== 'svg' || doc.querySelector('parsererror')) return null;
-    root.querySelectorAll('script,foreignObject,image,use,style,a,animate,set').forEach(n => n.remove());
-    [root, ...root.querySelectorAll('*')].forEach(n => [...n.attributes].forEach(a => {
-      if(/^on/i.test(a.name) || /href/i.test(a.name) || /url\(|javascript:/i.test(a.value)) n.removeAttribute(a.name);
-    }));
-    root.setAttribute('viewBox', '0 0 64 64'); root.setAttribute('aria-hidden', 'true');
-    root.removeAttribute('width'); root.removeAttribute('height'); root.removeAttribute('style');
-    return root.outerHTML;
-  }
-  // Preview dialog: Accept adds the icon, Cancel discards it, Regenerate draws it again.
-  const gDlg = document.getElementById('genDlg'), gPrev = document.getElementById('genPrev'), gMsg = document.getElementById('genDlgMsg');
-  let gWhat = '', gSvg = null;
-  const gBtns = ['genAccept', 'genRegen'].map(id => document.getElementById(id));
-  async function drawIcon(){
-    if(genCtl) return;
-    ktGetSample();
-    if(!ktSample){ gMsg.textContent = 'Claude is not available for this page.'; return; }
-    genCtl = new AbortController(); gBtns.forEach(b => b.disabled = true);
-    gPrev.classList.add('busy'); gMsg.textContent = 'Claude is drawing the icon…';
-    const example = iconSVGraw('work');
-    const prompt = 'Draw one new icon for a family life dashboard, in exactly the same style as the example icons. Subject: ' + JSON.stringify(gWhat) + '.\nStyle rules: viewBox 0 0 64 64; flat, no gradients, no text; bold dark outline (stroke #262626, stroke-width 3.5, round joins and caps); fills only light grey #f0f0f0 with a mid-grey #c2c2c2 shaded side; a soft light-grey cloud shape #e3e3e3 behind the subject; small decorative rings and plus signs in #8c8c8c at the corners; one centred subject filling about 80% of the canvas.' + (gSvg ? ' Make it clearly different from the previous attempt.' : '') + '\nHere is an existing icon (Work) as a style reference:\n' + example + '\nReply with ONLY a JSON object, no markdown, in exactly this shape: {"svg": "<svg ...>...</svg>"}. Use only svg, g, path, circle, ellipse, rect, line, polyline and polygon elements, with no scripts, no images and no external references.';
-    try{
-      const d = await ktSample.json(prompt, {signal: genCtl.signal});
-      const svg = d && typeof d.svg === 'string' ? cleanSvg(d.svg) : null;
-      if(!svg) gMsg.textContent = 'That did not come out as a usable icon. Press Regenerate.';
-      else{ gSvg = svg; gPrev.innerHTML = svg; gMsg.textContent = ''; }
-    }catch(e){
-      const c = e && e.code;
-      gMsg.textContent = c === 'cancelled' ? 'Stopped.' : (c === 'not_granted' || c === 'sampling_disabled' || c === 'not_declared' || c === 'capability_disabled' || c === 'capability_removed') ? 'Claude is not available for this page.' : c === 'rate_limited' ? 'Too many requests. Try again in a little while.' : 'Could not draw the icon this time. Press Regenerate.';
-    }finally{ genCtl = null; gBtns.forEach(b => b.disabled = false); gPrev.classList.remove('busy'); document.getElementById('genAccept').disabled = !gSvg; }
-  }
-  document.getElementById('iconGen').addEventListener('click', () => {
-    const what = document.getElementById('iconGenName').value.trim();
-    if(!what){ genMsg('Describe the icon first.'); return; }
-    gWhat = what; gSvg = null; gPrev.innerHTML = ''; gMsg.textContent = '';
-    document.getElementById('genTitle').textContent = what;
-    gDlg.showModal(); drawIcon();
-  });
-  document.getElementById('genRegen').addEventListener('click', drawIcon);
-  document.getElementById('genCancel').addEventListener('click', () => gDlg.close());
-  gDlg.addEventListener('close', () => { if(genCtl) genCtl.abort(); });
-  document.getElementById('genAccept').addEventListener('click', () => {
-    if(!gSvg) return;
-    SYNCED.push({id: uid(), gen: true, name: gWhat, where: 'Generated icon', svg: gSvg, solid: true, c: '#33704f'});
-    try{ localStorage.setItem(ICONS_KEY, JSON.stringify(SYNCED)); }catch(e){}
-    renderIcons(); document.getElementById('iconGenName').value = ''; gDlg.close(); genMsg('Icon added under Content');
-  });
   document.getElementById('iconGrid').addEventListener('click', e => {
     const b = e.target.closest('[data-rm-icon]'); if(!b) return;
     const id = b.dataset.rmIcon;
@@ -6452,65 +6282,6 @@ dialog .txt{min-width:0;width:100%}
     SYNCED = SYNCED.filter(x => x.id !== id);
     try{ localStorage.setItem(ICONS_KEY, JSON.stringify(SYNCED)); }catch(e){}
     renderIcons(); renderProf(); paintProfSettings(); renderSlots(); paintSlotSettings();
-  });
-
-  // Generate a background picture. It is added as a secondary background (a layer with its own opacity).
-  const bgDlg = document.getElementById('bgGenDlg'), bgPrev = document.getElementById('bgGenPrev'), bgDlgMsg = document.getElementById('bgGenDlgMsg');
-  let bgWhat = '', bgUrl = null, bgCtl = null;
-  const bgBtns = ['bgGenAccept', 'bgGenRegen'].map(id => document.getElementById(id));
-  // Keeps only plain shapes and gradients. Links, scripts and outside references are removed.
-  function cleanBgSvg(txt){
-    const doc = new DOMParser().parseFromString(String(txt), 'image/svg+xml');
-    const root = doc.documentElement;
-    if(!root || root.nodeName.toLowerCase() !== 'svg' || doc.querySelector('parsererror')) return null;
-    const ok = new Set(['svg','g','path','circle','ellipse','rect','line','polyline','polygon','defs','lineargradient','radialgradient','stop']);
-    [...root.querySelectorAll('*')].forEach(n => { if(!ok.has(n.localName.toLowerCase())) n.remove(); });
-    [root, ...root.querySelectorAll('*')].forEach(n => [...n.attributes].forEach(a => {
-      const v = a.value;
-      if(/^on/i.test(a.name) || /href/i.test(a.name) || /url\((?!\s*['"]?#)/i.test(v) || /javascript:/i.test(v)) n.removeAttribute(a.name);
-    }));
-    root.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-    root.setAttribute('viewBox', '0 0 1600 1000'); root.setAttribute('preserveAspectRatio', 'xMidYMid slice');
-    root.removeAttribute('width'); root.removeAttribute('height'); root.removeAttribute('style');
-    return new XMLSerializer().serializeToString(root);
-  }
-  async function drawBg(){
-    if(bgCtl) return;
-    ktGetSample();
-    if(!ktSample){ bgDlgMsg.textContent = 'Claude is not available for this page.'; return; }
-    bgCtl = new AbortController(); bgBtns.forEach(b => b.disabled = true);
-    bgPrev.classList.add('busy'); bgDlgMsg.textContent = 'Claude is painting the background…';
-    const prompt = 'Paint one soft, low-contrast background picture for a family life dashboard. Subject or mood: ' + JSON.stringify(bgWhat) + '.\nRules: an SVG with viewBox 0 0 1600 1000; gentle pastel colours that work behind text; use linear or radial gradients, circles, ellipses, paths or polygons; no text, no images, no scripts, no external references (fill="url(#id)" pointing at your own gradients is fine).' + (bgUrl ? ' Make it clearly different from the previous attempt.' : '') + '\nReply with ONLY a JSON object, no markdown, in exactly this shape: {"svg": "<svg ...>...</svg>"}.';
-    try{
-      const d = await ktSample.json(prompt, {signal: bgCtl.signal});
-      const svg = d && typeof d.svg === 'string' ? cleanBgSvg(d.svg) : null;
-      if(!svg){ bgDlgMsg.textContent = 'That did not come out as a usable background. Press Regenerate.'; }
-      else{
-        bgUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg).replace(/'/g, '%27');
-        bgPrev.innerHTML = `<img src="${bgUrl}" alt="Preview of ${esc(bgWhat)}">`; bgDlgMsg.textContent = '';
-      }
-    }catch(e){
-      const c = e && e.code;
-      bgDlgMsg.textContent = c === 'cancelled' ? 'Stopped.' : (c === 'not_granted' || c === 'sampling_disabled' || c === 'not_declared' || c === 'capability_disabled' || c === 'capability_removed') ? 'Claude is not available for this page.' : c === 'rate_limited' ? 'Too many requests. Try again in a little while.' : 'Could not paint the background this time. Press Regenerate.';
-    }finally{ bgCtl = null; bgBtns.forEach(b => b.disabled = false); bgPrev.classList.remove('busy'); document.getElementById('bgGenAccept').disabled = !bgUrl; }
-  }
-  document.getElementById('bgGen').addEventListener('click', () => {
-    const what = document.getElementById('bgGenName').value.trim();
-    if(!what){ document.getElementById('bgGenMsg').textContent = 'Describe the background first.'; return; }
-    bgWhat = what; bgUrl = null; bgPrev.innerHTML = ''; bgDlgMsg.textContent = '';
-    document.getElementById('bgGenTitle').textContent = what;
-    bgDlg.showModal(); drawBg();
-  });
-  document.getElementById('bgGenRegen').addEventListener('click', drawBg);
-  document.getElementById('bgGenCancel').addEventListener('click', () => bgDlg.close());
-  bgDlg.addEventListener('close', () => { if(bgCtl) bgCtl.abort(); });
-  document.getElementById('bgGenAccept').addEventListener('click', () => {
-    if(!bgUrl) return;
-    BGS.push({id: uid(), name: bgWhat, url: bgUrl, layer: true, opacity: 35});
-    try{ localStorage.setItem(BGS_KEY, JSON.stringify(BGS)); }catch(e){}
-    paintBgSettings(); document.getElementById('bgGenName').value = ''; bgDlg.close();
-    const m = document.getElementById('bgGenMsg'); m.textContent = 'Background added as a secondary background';
-    setTimeout(() => { m.textContent = ''; }, 4000);
   });
 
   // ---------- calendar side boxes: events, birthdays, sports ----------
@@ -6717,89 +6488,6 @@ dialog .txt{min-width:0;width:100%}
       say('Imported ' + n + ' documents' + (failed ? ', ' + failed + ' could not be written' : '') + '. Reloading…');
       setTimeout(() => location.reload(), 1200);
     });
-  })();
-  // ---- Settings > Backup: save and restore all Hearthbook data through Google Drive ----
-  (function(){
-    const saveBtn = document.getElementById('bkSave'), findBtn = document.getElementById('bkFind');
-    const msg = document.getElementById('bkMsg'), list = document.getElementById('bkList');
-    if(!saveBtn || !findBtn) return;
-    const SERVER = 'Google Drive';
-    const say = t => { msg.textContent = t; };
-    let mcpP = null;
-    const getMcp = () => mcpP || (mcpP = (window.claude && window.claude.use ? window.claude.use('mcp') : Promise.resolve(null)).catch(() => null));
-    const errText = e => {
-      const c = e && e.code;
-      if(c === 'server_not_connected' || c === 'selection_required') return 'Google Drive is not connected. Add it in claude.ai Settings, Connectors.';
-      if(c === 'needs_reauth') return 'Reconnect Google Drive in claude.ai Settings, Connectors.';
-      if(c === 'approval_required' || c === 'not_in_manifest' || c === 'consent_required') return 'Hearthbook needs your permission to use Google Drive. Try again and allow it when asked.';
-      if(c === 'response_too_large') return 'Drive sent back more than the page can take.';
-      if(c === 'server_unavailable' || c === 'upstream_error') return 'Google Drive did not answer. Try again in a moment.';
-      return 'Google Drive refused that' + (e && e.message ? ': ' + String(e.message).slice(0, 120) : '.');
-    };
-    const snapshot = () => {
-      const data = {};
-      try{ for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k && k.indexOf('hearthbook-') === 0) data[k] = localStorage.getItem(k); } }catch(e){}
-      return {app: 'hearthbook', version: 1, saved: new Date().toISOString(), data};
-    };
-    const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + p(d.getMinutes()); };
-    const findArray = v => { if(Array.isArray(v)) return v; if(v && typeof v === 'object'){ for(const k of Object.keys(v)){ const r = findArray(v[k]); if(r) return r; } } return null; };
-    const findString = v => { if(typeof v === 'string') return v; if(v && typeof v === 'object'){ for(const k of ['content', 'base64Content', 'data']) if(typeof v[k] === 'string') return v[k]; for(const k of Object.keys(v)){ const r = findString(v[k]); if(r) return r; } } return null; };
-
-    saveBtn.addEventListener('click', async () => {
-      saveBtn.disabled = true; say('Saving to Google Drive…');
-      try{
-        const mcp = await getMcp();
-        if(!mcp){ say('Backup works only when this page is open in Claude.'); return; }
-        const text = JSON.stringify(snapshot());
-        const title = 'Hearthbook backup ' + stamp() + '.json';
-        let input;
-        const lt = await mcp.listTools().catch(() => ({}));
-        if(lt && lt.fileArgs) input = {title, contentMimeType: 'application/json', disableConversionToGoogleType: true, base64Content: {$file: {data: new Blob([text], {type: 'application/json'}), name: 'hearthbook-backup.json', type: 'application/json'}}};
-        else if(text.length < 700000) input = {title, contentMimeType: 'application/json', disableConversionToGoogleType: true, textContent: text};
-        else { say('The backup is too large to send from here. Remove a large background or photo and try again.'); return; }
-        await driveSave(mcp, 'Backups', input);
-        say('Saved to Google Drive in HearthLog / Backups as ' + title + '.');
-      }catch(e){ say(errText(e)); }
-      finally{ saveBtn.disabled = false; }
-    });
-
-    findBtn.addEventListener('click', async () => {
-      findBtn.disabled = true; list.innerHTML = ''; say('Looking in Google Drive…');
-      try{
-        const mcp = await getMcp();
-        if(!mcp){ say('Restore works only when this page is open in Claude.'); return; }
-        const r = await mcp.callTool(SERVER, 'search_files', {query: "title contains 'Hearthbook backup' and trashed = false", orderBy: 'modifiedTime desc', pageSize: 10, excludeContentSnippets: true}, {cache: false});
-        const files = (findArray(r.payload) || []).filter(f => f && (f.id || f.fileId));
-        if(!files.length){ say('No backups found in Google Drive.'); return; }
-        say('Pick a backup to restore. This replaces what is in this browser.');
-        files.forEach(f => {
-          const li = document.createElement('li'), main = document.createElement('span'), b = document.createElement('button');
-          main.className = 'kitem-main'; b.className = 'kitem-open'; b.type = 'button';
-          b.textContent = f.title || f.name || 'Hearthbook backup';
-          let armed = false; const label = b.textContent;
-          b.addEventListener('click', () => { if(!armed){ armed = true; b.textContent = 'Click again to replace this browser with ' + label; setTimeout(() => { armed = false; b.textContent = label; }, 6000); return; } restore(f.id || f.fileId); });
-          main.appendChild(b); li.appendChild(main); list.appendChild(li);
-        });
-      }catch(e){ say(errText(e)); }
-      finally{ findBtn.disabled = false; }
-    });
-
-    async function restore(id){
-      say('Restoring…');
-      try{
-        const mcp = await getMcp();
-        const r = await mcp.callTool(SERVER, 'download_file_content', {fileId: id}, {cache: false});
-        const raw = findString(r.payload) || (r.content && r.content[0] && r.content[0].text);
-        if(!raw) throw {message: 'The file came back empty.'};
-        let text = raw;
-        try{ if(!/^\s*[{]/.test(raw)) text = new TextDecoder().decode(Uint8Array.from(atob(raw), c => c.charCodeAt(0))); }catch(e){}
-        const snap = JSON.parse(text);
-        if(!snap || snap.app !== 'hearthbook' || !snap.data) throw {message: 'That is not a Hearthbook backup.'};
-        Object.keys(snap.data).forEach(k => { if(k.indexOf('hearthbook-') === 0 && typeof snap.data[k] === 'string') localStorage.setItem(k, snap.data[k]); });
-        say('Restored. Reloading…');
-        setTimeout(() => location.reload(), 600);
-      }catch(e){ say(e instanceof SyntaxError ? 'That file is not a readable Hearthbook backup.' : errText(e)); }
-    }
   })();
 
   // ---------- shared database and roles ----------
@@ -7015,34 +6703,6 @@ dialog .txt{min-width:0;width:100%}
       }catch(e){}
     });
   }
-  // ---------- Google Drive: everything saved to Drive goes into the HearthLog folder, in a sub-folder per kind of object ----------
-  const DRIVE_FOLDER_MIME = 'application/vnd.google-apps.folder', DRIVE_IDS = {};
-  const driveFindId = v => { if(v && typeof v === 'object'){ if(typeof v.id === 'string') return v.id; for(const k of Object.keys(v)){ const r = driveFindId(v[k]); if(r) return r; } } return null; };
-  const driveFindFirst = v => { if(Array.isArray(v)) return v.find(x => x && typeof x.id === 'string') || null; if(v && typeof v === 'object'){ for(const k of Object.keys(v)){ const r = driveFindFirst(v[k]); if(r) return r; } } return null; };
-  async function driveFolder(mcp, names){
-    let parent = 'root', key = '';
-    for(const name of names){
-      key += '/' + name.toLowerCase();
-      if(DRIVE_IDS[key]){ parent = DRIVE_IDS[key]; continue; }
-      const q = "title = '" + name.replace(/'/g, "\\'") + "' and mimeType = '" + DRIVE_FOLDER_MIME + "' and parentId = '" + parent + "' and trashed = false";
-      let id = null;
-      try{ const r = await mcp.callTool('Google Drive', 'search_files', {query: q, pageSize: 5, excludeContentSnippets: true}, {cache: false}); const f = driveFindFirst(r && r.payload); id = f && f.id; }catch(e){ if(e && (e.code === 'server_not_connected' || e.code === 'needs_reauth' || e.code === 'approval_required' || e.code === 'consent_required' || e.code === 'not_in_manifest')) throw e; }
-      if(!id){
-        let r;
-        try{ r = await mcp.callTool('Google Drive', 'create_file', {title: name, mimeType: DRIVE_FOLDER_MIME, ...(parent !== 'root' ? {parentId: parent} : {})}); }
-        catch(e){ r = await mcp.callTool('Google Drive', 'create_file', {title: name, contentMimeType: DRIVE_FOLDER_MIME, ...(parent !== 'root' ? {parentId: parent} : {})}); }
-        id = driveFindId(r && r.payload);
-      }
-      if(!id) throw new Error('Could not find or create the folder ' + name + '.');
-      DRIVE_IDS[key] = id; parent = id;
-    }
-    return parent;
-  }
-  // saves a file into HearthLog/<sub-folder>; input is the create_file input without parentId
-  async function driveSave(mcp, sub, input){
-    const parentId = await driveFolder(mcp, ['HearthLog'].concat(sub ? [sub] : []));
-    return mcp.callTool('Google Drive', 'create_file', {...input, parentId});
-  }
   // ---------- Journey: Notes ----------
   (function journeyNotes(){
     const panel = document.getElementById('panel-journey'), menu = panel && panel.querySelector('.jr-menu'), wrap = panel && panel.querySelector('.jr-wrap');
@@ -7094,7 +6754,7 @@ dialog .txt{min-width:0;width:100%}
         <label class="field" id="jnDueWrap"><span class="row-label">Due date</span><input class="txt" id="jnDue" type="date"></label>
         <label class="field" id="jnTextWrap"><span class="row-label">Note</span><textarea class="txt" id="jnText" rows="8" maxlength="5000" placeholder="Write your note…" style="border-radius:16px;resize:vertical"></textarea></label>
         <p class="dlg-hint" id="jnStamp"></p>
-        <div class="dlg-foot"><button class="nb" type="button" id="jnDrive" title="Save a copy of this note in Google Drive">Save to Drive</button><button class="nb" type="button" id="jnDelete" hidden>Remove</button><button class="nb" type="button" id="jnCancel">Cancel</button><button class="nb primary" type="submit">Save</button></div></form></dialog>`);
+        <div class="dlg-foot"><button class="nb" type="button" id="jnDelete" hidden>Remove</button><button class="nb" type="button" id="jnCancel">Cancel</button><button class="nb primary" type="submit">Save</button></div></form></dialog>`);
     const st = document.createElement('style');
     // on hover a note tilts 3 degrees, to the left or the right (random per note, stable)
     const noteTilt = id => { let h = 0; for(const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 2 ? 3 : -3; };
@@ -7148,22 +6808,6 @@ dialog .txt{min-width:0;width:100%}
     });
     grid.addEventListener('keydown', e => { if((e.key === 'Enter' || e.key === ' ') && e.target.matches('.jn-card')){ e.preventDefault(); open(NOTES.find(x => x.id === e.target.dataset.jn)); } });
     document.getElementById('jnCancel').addEventListener('click', () => dlg.close());
-    // a copy of the note goes to Google Drive as a document; the note itself stays in the database
-    document.getElementById('jnDrive').addEventListener('click', async () => {
-      const btn = document.getElementById('jnDrive'), say = t => { document.getElementById('jnStamp').textContent = t; };
-      const title = document.getElementById('jnTitle').value.trim() || 'Untitled note', text = document.getElementById('jnText').value;
-      if(!text.trim() && !document.getElementById('jnTitle').value.trim()){ say('Write something first.'); return; }
-      btn.disabled = true; say('Saving to Google Drive…');
-      try{
-        const mcp = await (window.claude && window.claude.use ? window.claude.use('mcp') : Promise.resolve(null)).catch(() => null);
-        if(!mcp){ say('Saving to Drive works only when this page is open in Claude.'); return; }
-        await driveSave(mcp, 'Notes', {title: title, contentMimeType: 'text/plain', textContent: title + (document.getElementById('jnDue').value ? '\nDue: ' + fmtD(document.getElementById('jnDue').value) : '') + '\n\n' + text});
-        say('Saved to Google Drive in HearthLog / Notes as "' + title + '".');
-      }catch(e){
-        const c = e && e.code;
-        say(c === 'server_not_connected' || c === 'selection_required' ? 'Google Drive is not connected. Add it in claude.ai Settings, Connectors.' : c === 'needs_reauth' ? 'Reconnect Google Drive in claude.ai Settings, Connectors.' : c === 'approval_required' || c === 'not_in_manifest' || c === 'consent_required' ? 'Hearthlog needs your permission to use Google Drive. Try again and allow it when asked.' : 'Google Drive refused that' + (e && e.message ? ': ' + String(e.message).slice(0, 100) : '.'));
-      }finally{ btn.disabled = false; }
-    });
     document.getElementById('jnDelete').addEventListener('click', () => { const id = editing && editing.id; dlg.close(); if(id) setTimeout(() => remove(id), 150); });
     document.getElementById('jnForm').addEventListener('submit', e => {
       e.preventDefault();
@@ -7320,14 +6964,11 @@ dialog .txt{min-width:0;width:100%}
     st.textContent += 'aside[aria-label="Body stats"] .char-stat,aside[aria-label="Body stats"] .weight-chart{display:none !important}';
     st.textContent += '.jr-owner,.cw-owner{display:flex;align-items:center}.jr-owner>span+span,.cw-owner>span+span{margin-left:-9px}.jr-owners{border:0;padding:0;margin:0}.jr-ownbox{display:flex;align-items:center;gap:8px;padding:3px 0}';
     st.textContent += '.cp-card{display:flex;align-items:center;gap:10px}.cp-card .prof-icon{flex:0 0 auto;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center}.cp-card .prof-icon svg{width:24px;height:24px}.cp-card strong{font-size:.82rem;letter-spacing:.05em;overflow-wrap:normal}';
-    st.textContent += '.cc-mic{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid rgba(60,90,75,.3);background:#fff;display:grid;place-items:center;cursor:pointer;padding:0}.cc-mic[hidden]{display:none}.cc-mic svg{width:20px;height:20px;fill:none;stroke:#33704f;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.cc-mic:hover{background:#eef6ea}.cc-mic.on{background:#c0392b;border-color:#c0392b;animation:ccpulse 1.2s ease-in-out infinite}.cc-mic.on svg{stroke:#fff}@keyframes ccpulse{0%,100%{box-shadow:0 0 0 0 rgba(192,57,43,.45)}50%{box-shadow:0 0 0 9px rgba(192,57,43,0)}}';
     st.textContent += '.menu{position:relative}.fs-btn{position:absolute;left:8px;top:6px;z-index:2;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid rgba(60,90,75,.25);background:rgba(255,255,255,.7);color:inherit;cursor:pointer;flex:none}.fs-btn svg{width:18px;height:18px}.fs-btn:hover{background:#fff}.fs-btn[hidden]{display:none}';
     st.textContent += '.dbt,.dbt ul{list-style:none;margin:0;padding:0}.dbt ul{padding-left:22px}.dbt{padding:6px 4px;border-radius:14px;background:rgba(255,255,255,.6);border:1px solid rgba(60,90,75,.15)}.dbt-row{display:flex;align-items:center;gap:6px;min-height:36px;padding:2px 8px 2px 2px;border-radius:10px;border:1px solid transparent}.dbt-row:hover{background:rgba(63,143,216,.07)}.dbt-tw{width:22px;flex:none;border:0;background:none;font:inherit;font-size:18px;line-height:1;color:#6b7a73;cursor:pointer;padding:0;text-align:center}.dbt-ico{width:22px;height:22px;flex:none;display:inline-grid;place-items:center}.dbt-ico svg{width:22px;height:22px}.dbt-lab{font-size:1.02em;min-width:0}.dbt-prop .dbt-lab{font-size:.95em}.dbt-prop.req .dbt-lab{font-weight:600}.dbt-cnt{flex:none;width:92px;text-align:right;font-size:.85em;color:var(--muted,#5a6b62);font-variant-numeric:tabular-nums}.dbt-acts{margin-left:auto;display:inline-flex;gap:4px;align-items:center;opacity:0;transition:opacity .15s}.dbt-row:hover .dbt-acts,.dbt-row:focus-within .dbt-acts{opacity:1}@media(hover:none){.dbt-acts{opacity:1}}.dbt-a[data-db-hide][aria-pressed=true]{background:#2f5d4a;color:#fff;border-color:#2f5d4a}.dbt-a{font:inherit;font-size:.78em;padding:3px 8px;border-radius:999px;border:1px solid rgba(60,90,75,.25);background:#fff;cursor:pointer;color:inherit;white-space:nowrap}li.dbt-li.db-cls{padding:0;border:1px solid transparent;background:none;display:block;border-radius:10px;gap:0}li.dbt-li.db-cls.droppable,.dragging li.dbt-li.db-cls{border:1px dashed #3f8fd8;cursor:copy}li.dbt-li.db-cls.over{background:#e3effb;border:1px dashed #3f8fd8}.db-cls.over{background:#e3effb;border:1px dashed #3f8fd8}.dragging .db-cls{border:1px dashed #3f8fd8}';
     st.textContent += '.db-tabs{display:flex;gap:6px;margin:8px 0 14px;flex-wrap:wrap}.db-tab{font:inherit;padding:7px 14px;border-radius:999px;border:1px solid rgba(60,90,75,.25);background:rgba(255,255,255,.6);cursor:pointer;color:inherit}.db-tab[aria-selected=true]{background:#2f5d4a;color:#fff;border-color:#2f5d4a}.db-split{display:grid;grid-template-columns:minmax(200px,260px) 1fr;gap:18px;align-items:start}@media(max-width:820px){.db-split{grid-template-columns:1fr}}.db-palette{position:sticky;top:8px;padding:12px;border-radius:16px;border:1px solid rgba(60,90,75,.18);background:rgba(255,255,255,.6)}#dbProps{display:grid;gap:6px}.db-chip{display:grid;text-align:left;font:inherit;color:inherit;padding:8px 10px;border-radius:12px;border:1px solid rgba(60,90,75,.25);background:#fff;cursor:grab;touch-action:manipulation}.db-chip.picked{outline:2px solid #2f5d4a;background:#e7f1ec}.db-ot{margin-bottom:14px;padding:12px;border-radius:16px;border:1px solid rgba(60,90,75,.18);background:rgba(255,255,255,.5)}.db-ot-head,.db-cls-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.db-actions{margin-left:auto;display:inline-flex;gap:6px;align-items:center}.db-classes{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:10px}.db-cls{padding:10px 12px;border-radius:14px;border:1px solid rgba(60,90,75,.22);background:#fff;display:grid;gap:6px}.db-cls.droppable{border-style:dashed;cursor:copy}.db-cls.over,.dragging .db-cls{border-color:#2f5d4a;border-style:dashed}.db-cls.over{background:#e7f1ec}.db-drop{display:flex;flex-wrap:wrap;gap:6px;min-height:34px;align-items:center}.db-pc{display:inline-flex;align-items:center;gap:4px;padding:3px 6px 3px 4px;border-radius:999px;background:#eef3f0;font-size:.9em}.db-pc.req{background:#fdf1d8}.db-req,.db-x{border:0;background:none;cursor:pointer;font:inherit;padding:0 2px;color:inherit}.db-x{opacity:.6}.db-acl{border-collapse:collapse;margin-top:8px;width:100%;max-width:520px}.db-acl th,.db-acl td{padding:5px 8px;border-bottom:1px solid rgba(60,90,75,.12);text-align:center}.db-acl th:first-child,.db-acl td:first-child{text-align:left}.db-nacl{margin-bottom:14px;padding:12px;border-radius:16px;border:1px solid rgba(60,90,75,.18);background:rgba(255,255,255,.5)}.db-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-bottom:12px}.db-stat{display:grid;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.7);border:1px solid rgba(60,90,75,.15)}.db-stat strong{font-size:1.3em}.db-filter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.db-filter .txt{width:auto;flex:1 1 160px}.db-one{grid-template-columns:1fr!important}.db-psplit{grid-template-columns:minmax(0,1fr) 200px!important}@media(max-width:820px){.db-psplit{grid-template-columns:1fr!important}}.db-tg-ot{display:flex;align-items:center;gap:6px;margin:8px 0 4px;font-size:.9em}.db-tgt{display:flex!important;align-items:center;gap:6px;padding:6px 8px!important;margin:0 0 4px 14px;border-radius:10px!important;border:1px solid rgba(60,90,75,.18)!important;background:#fff!important;cursor:pointer}.db-tgt.droppable,.dragging .db-tgt{border:1px dashed #3f8fd8!important}.db-tgt.over{background:#e3effb!important}.db-handle{border:0;background:none;cursor:grab;font-size:16px;padding:0 6px 0 0;color:#6b7a73}.dc-row.picked{outline:2px solid #2f5d4a}.db-psplit>div{min-width:0}.db-plist{gap:0!important;border:1px solid rgba(60,90,75,.18);border-radius:12px;overflow:hidden;background:rgba(255,255,255,.75)}.db-plist .dc-row{border:0!important;border-bottom:1px solid rgba(60,90,75,.1)!important;border-radius:0!important;padding:4px 10px!important;min-height:0;font-size:.9em;line-height:1.3;background:none}.dbt-sys .dbt-lab{color:#5d6d65}.db-rm{font:inherit;font-size:.78em;padding:2px 9px;border-radius:999px;border:1px solid rgba(181,69,44,.45);background:#fff;color:#a63d25;cursor:pointer}.db-rm:hover:not(:disabled){background:#fbe9e4}.db-rm:disabled{opacity:.35;cursor:not-allowed;border-color:rgba(60,90,75,.3);color:inherit}.db-plist.db-clist .dc-row{grid-template-columns:minmax(110px,1.4fr) minmax(80px,1fr) minmax(60px,.8fr) minmax(70px,.9fr) minmax(70px,.9fr) 90px 60px minmax(70px,.9fr) 74px!important}.db-plist.db-mlist .dc-row{grid-template-columns:minmax(150px,1.2fr) minmax(160px,2.4fr) 90px 70px!important}.db-plist.db-mlist .dc-row>span:nth-child(2){white-space:normal}.db-modname{display:flex;align-items:center;gap:8px}.db-modname .dbt-ico svg{width:22px;height:22px}#vlList .item-edit{flex:none;width:30px;height:30px}.ico-pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;max-height:60vh;overflow:auto}.ico-pick{display:grid;justify-items:center;gap:4px;padding:10px 6px;border-radius:12px;border:1px solid rgba(60,90,75,.2);background:#fff;cursor:pointer;font:inherit;color:inherit}.ico-pick[aria-pressed=true]{outline:2px solid #2f5d4a;background:#e7f1ec}.ico-pick-i svg{width:30px;height:30px}.dbt-prop .dbt-ico svg{width:18px;height:18px}.dbt-ot>.dbt-row{cursor:pointer}.db-acts2{display:inline-flex;gap:6px;justify-content:flex-end}.db-hide{font:inherit;font-size:.78em;padding:2px 9px;border-radius:999px;border:1px solid rgba(60,90,75,.35);background:#fff;color:inherit;cursor:pointer}.db-hide[aria-pressed=true]{background:#2f5d4a;color:#fff;border-color:#2f5d4a}.db-sthead{margin-bottom:14px!important;flex-wrap:nowrap!important;gap:10px;align-items:center}.db-sthead h4{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.db-sbtns{display:inline-flex;gap:6px;flex:none;white-space:nowrap}.db-sbtn{font-size:.68em!important;padding:4px 10px!important;letter-spacing:.06em}.mf-cl{border:0;padding:0;margin:0}.mf-cl-rows{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:4px}.mf-cl-row{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center}.mf-cl-row input[type=checkbox]{width:18px;height:18px}#cat-assets .asset-tabs,#cat-database .db-tabs{display:none!important}.cat-sub{display:none}.cat[aria-pressed="true"]+.cat-sub{display:grid}.cat-sub{margin:0 0 6px 30px;border-left:1px solid rgba(60,90,75,.18)}.cat-subitem{background:none;border:0;text-align:left;font:inherit;font-size:.8rem;color:var(--muted,#5a6b62);padding:4px 10px;cursor:pointer;border-radius:0 8px 8px 0}.cat-subitem:hover{color:var(--ink)}.cat-subitem[aria-current=true]{color:var(--ink);font-weight:600;background:rgba(255,255,255,.5);box-shadow:inset 2px 0 0 var(--accent)}.cal-refresh{display:inline-grid;place-items:center;width:36px;height:36px;padding:0!important;border-radius:50%!important;flex:none}.cal-refresh[hidden]{display:none}.cal-refresh svg{width:17px;height:17px}.cal-refresh.spin svg{animation:calspin 1s linear infinite}@keyframes calspin{to{transform:rotate(360deg)}}.js-hbtns{display:inline-flex;gap:8px;align-items:center}.js-ibtn{display:inline-flex!important;align-items:center;gap:4px;padding:6px 12px!important}.js-ibtn>svg{width:18px;height:18px}.js-ic svg{width:26px;height:26px;display:block}.js-arr{width:16px!important;height:16px!important}.pk-wrap{margin-top:16px}.db-plist.pk-list .dc-row{grid-template-columns:70px minmax(140px,1fr) minmax(220px,1.6fr)!important;cursor:default}.db-plist.pk-list #pkRows{max-height:70vh;overflow:auto}.kt-goshop{display:inline-flex!important;align-items:center;gap:6px}.kt-goshop svg{width:16px;height:16px}.db-sysrow{cursor:default!important;background:rgba(60,90,75,.035)!important}.db-lock{font-size:.72em;letter-spacing:.04em;text-transform:uppercase;padding:1px 6px;border-radius:999px;background:rgba(60,90,75,.12);color:#4a5d54;font-weight:500;margin-left:4px}.db-plist .dc-row:last-child{border-bottom:0!important}.db-plist .dc-row:not(.dc-head):hover{background:rgba(63,143,216,.07)}.db-plist .dc-head{padding:6px 10px!important;font-size:.68em!important;background:rgba(60,90,75,.05)}.db-plist .db-pc{padding:1px 7px;font-size:.85em}.db-plist .js-del{transform:scale(.85)}.db-plist .dc-row{grid-template-columns:minmax(130px,1.6fr) 78px minmax(70px,1fr) minmax(110px,1.6fr) 78px minmax(70px,.9fr) 74px!important;gap:8px!important;cursor:pointer}.db-plist .dc-row>span:nth-child(4){white-space:normal}.db-list .dc-row{grid-template-columns:minmax(140px,2fr) minmax(90px,1fr) minmax(90px,1fr) 90px minmax(90px,1fr) minmax(120px,1.4fr)!important}.mdc-req .row-label::after,.mdc-req legend::after{content:" *";color:#b5452c}';
     st.textContent += '.dc-wrap{margin-top:16px}.dc-list{display:grid;gap:4px;margin-top:10px}.dc-row{display:grid;grid-template-columns:60px minmax(140px,3fr) 50px minmax(90px,1fr) 90px;gap:12px;align-items:center;text-align:left;font:inherit;color:inherit;padding:9px 14px;border-radius:12px;border:1px solid rgba(60,90,75,.18);background:rgba(255,255,255,.72);cursor:pointer}.dc-row:hover{background:#fff}.dc-row>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dc-own{overflow:visible!important}.dc-group{display:grid;gap:4px;margin-top:10px}.dc-gh{margin:6px 2px 2px;font-size:1em;font-weight:600}.dc-head{cursor:default;background:none;border-color:transparent;font-size:.75em;letter-spacing:.08em;text-transform:uppercase;opacity:.7}.dc-head:hover{background:none}.dc-id{font-family:ui-monospace,monospace;font-size:.8em;opacity:.7}#profDocs .dc-row{grid-template-columns:60px minmax(140px,3fr) minmax(90px,1fr) 64px minmax(90px,1fr) 90px}.dc-search{width:100%;margin-top:12px;box-sizing:border-box}@media(max-width:700px){.dc-row{grid-template-columns:1fr 1fr}}';
     st.textContent += '.gr-wrap{display:grid;gap:22px;margin-top:16px}.gr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:10px}.gr-card{position:relative;display:grid;gap:4px;padding:12px 14px;border-radius:16px;border:1px solid rgba(60,90,75,.2);background:rgba(255,255,255,.72);cursor:pointer;align-content:start}.gr-card:hover{box-shadow:0 4px 14px rgba(40,70,55,.14)}.gr-top{display:flex;align-items:center;gap:8px;padding-right:22px}.gr-card .js-del{position:absolute;top:6px;right:8px}';
-    st.textContent += '#ccChat{display:none!important}';
-    st.textContent += '.cc-chat{margin-top:14px;padding:14px 16px;border-radius:18px;border:1px solid rgba(60,90,75,.2);background:rgba(255,255,255,.72);display:grid;gap:10px}.cc-chat[hidden]{display:none}.cc-head{display:flex;justify-content:space-between;align-items:center}.cc-log{display:grid;gap:8px;max-height:280px;overflow:auto}.cc-log:empty{display:none}.cc-msg{padding:8px 12px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.92rem}.cc-msg.me{justify-self:end;background:#d9e8cf;max-width:88%}.cc-msg.ai{justify-self:start;background:#fff;border:1px solid rgba(60,90,75,.18);max-width:94%}.cc-msg.err{color:#a2573f}.cc-form{display:flex;gap:8px;align-items:flex-end}.cc-form textarea{flex:1;border-radius:14px;resize:none;min-width:0;font-size:.9rem;padding:8px 12px}.cc-note{margin:0}';
     st.textContent += '.js-link-row{margin:2px 0 10px}.js-link{border:0;background:none;padding:0;font:inherit;color:#33704f;text-decoration:underline;cursor:pointer}.js-link:hover{color:#1f4a35}';
     st.textContent += '.cw-filter{display:flex;align-items:center;gap:8px;margin:2px 0 6px}.cw-filter select{width:auto;min-width:140px}';
     st.textContent += '.hc-card{cursor:pointer}.hc-card:hover{box-shadow:0 6px 18px rgba(40,70,55,.18)}.hc-stats{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:.82rem}.hc-stats em{font-style:normal;color:#5a6b62}#hcDlg{border:0;border-radius:22px;padding:0;max-width:min(92vw,420px);width:100%;background:#fbfdf9;box-shadow:0 20px 60px rgba(30,50,40,.35)}#hcDlg::backdrop{background:rgba(30,50,40,.4)}.hcd-in{padding:22px 24px;display:grid;gap:14px}.hcd-head{display:flex;gap:16px;align-items:center}.hcd-head h3{margin:0}.hcd-tracker{display:grid;gap:8px}.hc-chart{width:100%;max-width:320px}.hcd-foot{display:flex;justify-content:flex-end}';
