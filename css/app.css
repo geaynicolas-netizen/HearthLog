@@ -129,8 +129,9 @@ main{flex:1;width:100%;max-width:1200px;margin:0 auto;padding:28px 16px 48px}
 .settings{display:grid;grid-template-columns:200px 1fr;min-height:320px}
 .cat-group-title{margin:14px 0 4px 12px;font-family:var(--display);font-weight:400;font-size:.65rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .cat-group:first-child .cat-group-title{margin-top:0}
-.cat-admin{display:none}
-body.admin-ok .cat-admin{display:block}
+.cats .cat.cat-admin{display:none}
+body.admin-ok .cats .cat.cat-admin:not([hidden]){display:flex}
+body:not(.admin-ok) .cats .cat-sub{display:none}
 .cats{border-right:1px solid var(--glass-edge);padding-right:12px}
 .cat-group{font-family:var(--display);font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 8px 12px}
 .cat{display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;cursor:pointer;font-family:var(--display);letter-spacing:.1em;font-size:.85rem;text-transform:uppercase;color:var(--muted);border-left:2px solid transparent}

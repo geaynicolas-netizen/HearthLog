@@ -197,7 +197,7 @@
     SH.role = !SH.isOwner && RANK[a] !== undefined && RANK[a] < RANK[SH.realRole] ? a : SH.realRole;
     document.body.classList.toggle('no-struct', !canStruct());
     document.body.classList.toggle('admin-ok', SH.role === 'admin');
-    if(SH.role !== 'admin'){ const cur = document.querySelector('.cat[aria-pressed="true"]'); if(cur && cur.closest('#catAdmin')) showCat('character'); }
+    if(SH.role !== 'admin'){ const cur = document.querySelector('.cat[aria-pressed="true"]'); if(cur && cur.classList.contains('cat-admin')) showCat('character'); }
     sharedPaintAccess();
   }
   async function loadRoles(){

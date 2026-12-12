@@ -422,20 +422,18 @@
     <div class="frame">
       <div class="settings">
         <nav class="cats" aria-label="Setting categories">
-          <div class="cat-group" role="group" aria-label="User settings">
-            <h4 class="cat-group-title">User</h4>
+          <div class="cat-group" id="catAdmin" role="group" aria-label="Household Admin settings">
+            <h4 class="cat-group-title">Household Admin</h4>
             <button class="cat" type="button" aria-pressed="true" data-cat="character">Household</button>
             <button class="cat" type="button" aria-pressed="false" data-cat="units">Units</button>
             <button class="cat" type="button" aria-pressed="false" data-cat="professions">Professions</button>
-          </div>
-          <div class="cat-group cat-admin" id="catAdmin" role="group" aria-label="Household admin settings">
-            <h4 class="cat-group-title">Household admin</h4>
-            <button class="cat" type="button" aria-pressed="false" data-cat="assets">Page Assets</button>
-            <button class="cat" type="button" aria-pressed="false" data-cat="metadata" hidden>Metadata</button>
-            <button class="cat" type="button" aria-pressed="false" data-cat="database">Database</button>
-            <button class="cat" type="button" aria-pressed="false" data-cat="objects">All objects</button>
-            <button class="cat" type="button" aria-pressed="false" data-cat="backup">Backup</button>
-            <button class="cat" type="button" aria-pressed="false" data-cat="access">Access</button>
+            <!-- the rest is for the household's admins only -->
+            <button class="cat cat-admin" type="button" aria-pressed="false" data-cat="assets">Page Assets</button>
+            <button class="cat cat-admin" type="button" aria-pressed="false" data-cat="metadata" hidden>Metadata</button>
+            <button class="cat cat-admin" type="button" aria-pressed="false" data-cat="database">Database</button>
+            <button class="cat cat-admin" type="button" aria-pressed="false" data-cat="objects">All objects</button>
+            <button class="cat cat-admin" type="button" aria-pressed="false" data-cat="backup">Backup</button>
+            <button class="cat cat-admin" type="button" aria-pressed="false" data-cat="access">Access</button>
           </div>
         </nav>
         <div>
