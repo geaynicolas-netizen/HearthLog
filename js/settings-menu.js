@@ -39,7 +39,9 @@
     const st = document.createElement('style');
     st.textContent = 'body.struct-mode .menu,body.struct-mode .cat-group-title,body.struct-mode .cat-sub:not([data-sub-cat="database"]){display:none !important}'
       + 'body.struct-mode .cat[hidden]{display:none !important}'
-      + (window.top === window ? '' : 'body.struct-mode .cats{display:none !important}')   // the admin page's menu lists the sections
+      // inside the admin page: its menu lists the sections, so the editor uses the whole width
+      + (window.top === window ? '' : 'body.struct-mode .cats{display:none !important}body.struct-mode .settings{grid-template-columns:minmax(0,1fr)}'
+        + 'body.struct-mode main{max-width:none;padding:12px 14px 30px}body.struct-mode .frame{padding:8px 4px}')
       + '.struct-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:12px auto 0;max-width:1100px;padding:12px 18px;border-radius:18px;background:rgba(232,242,228,.92);border:1px solid rgba(60,90,75,.22);color:#3d5446;box-shadow:0 4px 14px rgba(40,70,55,.08)}'
       + '.struct-bar .nb{min-height:40px;display:inline-flex;align-items:center;text-decoration:none}';
     document.head.appendChild(st);
