@@ -65,6 +65,10 @@ body{
 .tab[aria-selected="true"]::after{width:100%}
 .tab[aria-selected="true"] svg{stroke:var(--accent)}
 .tab .label{white-space:nowrap}
+/* an icon-only menu button (Settings): the name stays for screen readers and as a tooltip */
+.tab.tab-icon{width:64px}
+.tab.tab-icon svg{width:26px;height:26px}
+.tab.tab-icon .label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .tabs.icons-only{overflow:hidden}.tabs.icons-only .tab{width:auto;flex:1 1 0;min-width:0;padding:12px 4px 10px}.tabs.icons-only .tab .label{display:none}.tabs.icons-only .tab svg{width:24px;height:24px}
 
 /* ---------- panels ---------- */
@@ -676,6 +680,8 @@ dialog .txt{min-width:0;width:100%}
   .tabs::-webkit-scrollbar{display:none}
   .tab{width:94px;padding:10px 8px 8px;font-size:.78rem}
   .tab svg{width:20px;height:20px}
+  .tab.tab-icon{width:56px}
+  .tab.tab-icon svg{width:24px;height:24px}
   .settings{grid-template-columns:1fr}
   .cats{border-right:0;border-bottom:1px solid var(--glass-edge);padding:0 0 10px;margin-bottom:12px}
   .pane{padding-left:0}
