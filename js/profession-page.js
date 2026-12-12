@@ -21,6 +21,7 @@
     const kh = sub.closest('.k-head'); if(kh) kh.hidden = true;
   }
   function renderProf(){
+    applyModDefs();
     renderCharProf();
     if(profOpenId){ paintProfDetail(); if(profOpenId) return; }
     const grid = document.getElementById('profGrid');

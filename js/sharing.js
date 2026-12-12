@@ -242,6 +242,22 @@
       });
     }catch(e){}
   }
+  // ---------- modules: how each one looks, the same for every household (admin page, Modules) ----------
+  function modsPush(){
+    if(!modsShared() || !canStruct() || !SH.db || !SH.gotMods) return;
+    try{ SH.db.doc('structure/modules').set({mods: MODDEF, t: Date.now()}).catch(() => { SH.status = 'Could not save the modules.'; sharedPaintAccess(); }); }catch(e){}
+  }
+  function modsListen(db){
+    if(!modsShared()) return;
+    try{
+      db.doc('structure/modules').onSnapshot(sn => {
+        let d = null; try{ if(sn && (typeof sn.exists === 'function' ? sn.exists() : sn.exists !== false)) d = typeof sn.data === 'function' ? sn.data() : sn.data; }catch(e){}
+        SH.gotMods = true;
+        MODDEF = d && d.mods && typeof d.mods === 'object' ? d.mods : {};
+        try{ renderProf(); paintProfSettings(); }catch(e){}
+      });
+    }catch(e){}
+  }
   async function sharedInit(){
     sharedPaintAccess();
     let user = null, db = null;
@@ -258,7 +274,7 @@
     SH.db = db; applyRole(); SH.status = 'Connected. Object types, classes and properties are shared.';
     sharedPaintAccess();
     personalSync(user, db);
-    lookListen(db);
+    lookListen(db); modsListen(db);
     obListen(db);
     (async () => { try{ const id = user ? await user.id() : null; if(!id) return; SH.myId = id; db.doc('roles/' + id).onSnapshot(sn => { SH.assigned = snapRole(sn); SH.roles[id] = SH.assigned; applyRole(); }); }catch(e){} })();
     ['objtypes', 'classes', 'properties', 'valuelists', 'workflows', 'nacls', 'dbicons'].forEach(key => {

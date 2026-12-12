@@ -17,6 +17,23 @@
     const m = moduleInfo(key); if(!m) return false; if(m.system) return true;
     const h = window.HEARTHLOG_HOUSEHOLD; return !h || !Array.isArray(h.modules) || h.modules.includes(key);
   };
+  // How each module looks (name, focus, icon, page background): set by the system admin on the admin page, Modules,
+  // the same for every household (document structure/modules, {mods: {key: {name, focus, icon, bg}}}). Before the
+  // structure is shared, each person still sets their own in Settings, Professions.
+  var MODDEF = {};
+  const modsShared = () => window.HEARTHLOG_STRUCT_EDIT === false || !!window.HEARTHLOG_STRUCTURE;
+  const modDef = key => MODDEF[key] || {};
+  // puts the shared name, focus, icon and background on the person's module professions (only in memory)
+  function applyModDefs(){
+    if(!modsShared()) return;
+    P.forEach(p => {
+      const m = moduleOf(p); if(!m) return;
+      const d = modDef(m.key);
+      p.name = d.name || m.name; p.focus = d.focus != null ? d.focus : (m.focus || '');
+      if(d.icon) p.icon = d.icon;
+      if(d.bg) p.bg = {...d.bg}; else delete p.bg;
+    });
+  }
   // whether a profession shows on Fellowship and Professions: not turned off by the person (Settings, Professions)
   // and its module in the household's plan (a system admin turns modules on and off per household)
   const profShown = p => !!p && !p.off && (!p.module || moduleAllowed(p.module));

@@ -321,7 +321,7 @@
   const TABLE_STRUCT = Object.fromEntries(Object.entries(STRUCT_TABLE).map(([k, t]) => [t, k]));
   const OBJ_LIST = ['family', 'avatars', 'garage', 'recipes'], OBJ_GROUPED = ['fish', 'contacts'];
   // structure/look: the shared look (icons and colours), kept only as the collection row's extra
-  const EXTRA_ONLY = ['structure/look'];
+  const EXTRA_ONLY = ['structure/look', 'structure/modules'];
   function p2Kind(path){
     if(EXTRA_ONLY.includes(path)) return 'extra';
     if(path.startsWith('structure/')) return STRUCT_TABLE[path.slice(10)] ? 'struct' : null;

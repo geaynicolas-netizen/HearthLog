@@ -128,7 +128,24 @@
     const bl = document.getElementById('bgLayers'); if(bl) bl.style.display = o ? 'none' : '';
   }
   let pWhere = null;
+  // admin page, Modules: the same dialog edits a module's shared name, focus, icon and background
+  let pEditMod = null;
+  const modFields = on => { document.getElementById('pMod').closest('.field').hidden = on; };
+  function openModDef(key){
+    const m = moduleInfo(key); if(!m || !window.HEARTHLOG_STRUCTURE) return;
+    const d = modDef(key);
+    pEditMod = key; pEditId = null; pWhere = null;
+    document.getElementById('profTitle').textContent = 'Edit module';
+    pName.value = d.name || m.name; pFocus.value = d.focus != null ? d.focus : (m.focus || '');
+    pSkill.value = 0; pCap.value = 300; modFields(true);
+    document.getElementById('pBgWrap').hidden = false;
+    pBgDraft = d.bg ? {...d.bg} : {a: GRAD.a, b: GRAD.b, img: null}; paintPBg();
+    pIconSel = d.icon || iconKey(pName.value); paintPIcons();
+    const pd = document.getElementById('pDelete'); pd.hidden = true; document.getElementById('pDelMsg').hidden = true;
+    pDlg.showModal(); pName.focus();
+  }
   function openProf(id = null, where = null){
+    pEditMod = null; modFields(false);
     pWhere = where;
     pEditId = id;
     const p = id ? P.find(x => x.id === id) : null;
@@ -199,6 +216,11 @@
     e.preventDefault();
     const name = pName.value.trim();
     if(!name){ pName.focus(); return; }
+    if(pEditMod){
+      MODDEF = {...MODDEF, [pEditMod]: {name, focus: pFocus.value.trim(), icon: pIconSel, bg: {...pBgDraft}}};
+      modsPush(); pDlg.close(); paintProfSettings();
+      return;
+    }
     const cap = Math.max(1, parseInt(pCap.value, 10) || 1);
     const skill = Math.min(cap, Math.max(0, parseInt(pSkill.value, 10) || 0));
     const focus = pFocus.value.trim();
@@ -235,7 +257,17 @@
     const pri = document.getElementById('profPrimary'), sec = document.getElementById('profSecondary');
     if(!pri || !sec) return;
     const cur = null;
-    const row = (p, isPri) => `<div class="row"><div><div class="row-label">${esc(p.name)}</div><div class="row-hint">${esc(p.focus || '')}</div></div><div class="row-end">${isPri ? '<span class="muted small">Primary</span>' : ''}${p.required ? '<span class="mod-sys">System module</span><span class="prof-lock" role="img" aria-label="System module" title="A System module: the app needs it, so it comes with every profile and cannot be removed"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="#fff"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="15.5" r="1.4" fill="#b9c4be"/></svg></span>' : ''}<span class="set-icon" aria-hidden="true">${profSvg(p)}</span><button class="nb edit-btn" type="button" data-edit-prof="${p.id}" aria-label="Edit ${esc(p.name)}" title="Edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button></div></div>`;
+    const row = (p, isPri) => `<div class="row"><div><div class="row-label">${esc(p.name)}</div><div class="row-hint">${esc(p.focus || '')}</div></div><div class="row-end">${isPri ? '<span class="muted small">Primary</span>' : ''}${p.required ? '<span class="mod-sys">System module</span><span class="prof-lock" role="img" aria-label="System module" title="A System module: the app needs it, so it comes with every profile and cannot be removed"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="#fff"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="15.5" r="1.4" fill="#b9c4be"/></svg></span>' : ''}<span class="set-icon" aria-hidden="true">${profSvg(p)}</span>${modsShared() && moduleOf(p) ? '' : `<button class="nb edit-btn" type="button" data-edit-prof="${p.id}" aria-label="Edit ${esc(p.name)}" title="Edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>`}</div></div>`;
+    applyModDefs();
+    // the admin page (structure mode): every module with its shared name, focus, icon and background
+    if(window.HEARTHLOG_STRUCTURE){
+      const ED = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+      sec.innerHTML = MODULE_INFO.slice().sort((a, b) => (b.system ? 1 : 0) - (a.system ? 1 : 0) || a.name.localeCompare(b.name)).map(m => {
+        const d = modDef(m.key), nm = d.name || m.name;
+        return `<div class="row"><div><div class="row-label">${esc(nm)}</div><div class="row-hint">${esc(d.focus != null ? d.focus : (m.focus || ''))}</div></div><div class="row-end">${m.system ? '<span class="mod-sys">System module</span>' : ''}<span class="set-icon" aria-hidden="true">${profSvg({name: nm, icon: d.icon})}</span><button class="nb edit-btn" type="button" data-edit-mod="${esc(m.key)}" aria-label="Edit ${esc(nm)}" title="Edit">${ED}</button></div></div>`;
+      }).join('');
+      return;
+    }
     pri.innerHTML = cur ? row(cur, true) : '<p class="row-hint">No professions yet.</p>';
     // Every module is listed, with a switch to show it on Fellowship and Professions. System modules are always on.
     // A module the household's plan does not include is locked (a system admin turns it on, on the admin page).
@@ -244,7 +276,7 @@
       const p = profOfModule(m.key), allowed = moduleAllowed(m.key), on = allowed && !!p && !p.off;
       if(p && p.required) return row(p, false);
       const why = !allowed ? `${m.name} is not part of your household's plan` : on ? `Turn ${m.name} off` : `Turn ${m.name} on`;
-      return `<div class="row${allowed ? '' : ' mod-locked'}"><div><div class="row-label">${esc(p ? p.name : m.name)}</div><div class="row-hint">${allowed ? esc((p && p.focus) || m.focus || '') : 'Not part of your household\'s plan'}</div></div><div class="row-end">${allowed ? '' : '<span class="mod-sys mod-plan">Locked</span>'}${p ? `<span class="set-icon" aria-hidden="true">${profSvg(p)}</span>` : ''}${sw(m.key, on, !allowed, why)}${p && allowed ? `<button class="nb edit-btn" type="button" data-edit-prof="${p.id}" aria-label="Edit ${esc(p.name)}" title="Edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>` : ''}</div></div>`;
+      return `<div class="row${allowed ? '' : ' mod-locked'}"><div><div class="row-label">${esc(p ? p.name : m.name)}</div><div class="row-hint">${allowed ? esc((p && p.focus) || m.focus || '') : 'Not part of your household\'s plan'}</div></div><div class="row-end">${allowed ? '' : '<span class="mod-sys mod-plan">Locked</span>'}${p ? `<span class="set-icon" aria-hidden="true">${profSvg(p)}</span>` : ''}${sw(m.key, on, !allowed, why)}${p && allowed && !modsShared() ? `<button class="nb edit-btn" type="button" data-edit-prof="${p.id}" aria-label="Edit ${esc(p.name)}" title="Edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>` : ''}</div></div>`;
     };
     const mods = MODULE_INFO.slice().sort((a, b) => (b.system ? 1 : 0) - (a.system ? 1 : 0) || (moduleAllowed(b.key) ? 1 : 0) - (moduleAllowed(a.key) ? 1 : 0) || a.name.localeCompare(b.name));
     // professions without a module (plain pages) keep their rows
@@ -259,7 +291,7 @@
     if(p && !p.off) p.off = true;
     else if(p) delete p.off;
     else{
-      p = {id: uid(), name: m.name, skill: 0, cap: 300, focus: m.focus || '', main: false, module: key};
+      p = {id: uid(), name: modDef(key).name || m.name, skill: 0, cap: 300, focus: m.focus || '', main: false, module: key};
       const c = modCls(m); if(c){ p.skillCls = c; p.clsFor = c; p.clsXp = objectsOfClass(c).length; }
       P.push(p);
     }
@@ -267,6 +299,8 @@
     saveP(); paintProfSettings(); try{ paintProfDetail(); }catch(e){} renderProf();
   }
   document.getElementById('cat-professions').addEventListener('click', e => {
+    const em = e.target.closest('[data-edit-mod]');
+    if(em){ openModDef(em.dataset.editMod); return; }
     const t = e.target.closest('[data-mod-toggle]');
     if(t){ if(!t.disabled) toggleModule(t.dataset.modToggle); return; }
     const a = e.target.closest('[data-add-prof]');
