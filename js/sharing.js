@@ -157,6 +157,7 @@
   }
   // every account has a Person object (class Person), found again by the account id
   function ensureUserPersons(people){
+    if(window.HEARTHLOG_STRUCTURE) return;   // structure mode has no household and no objects
     let added = false;
     people.forEach(u => {
       if(!u.id) return;

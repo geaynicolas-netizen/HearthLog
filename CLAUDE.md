@@ -6,7 +6,7 @@ It started as a single-file claude.ai artifact (plain HTML/CSS/JS, no framework)
 
 ## Files
 
-- `admin.html`: the system admin page (households, their people and modules, and Open Database for the shared structure); standalone, it uses `supabase-adapter.js` for sign-in.
+- `admin.html`: the system admin page (households, their people and modules, and, in its left menu, Structure: the shared structure editor); standalone, it uses `supabase-adapter.js` for sign-in.
 - `index.html`: a small shell. It loads `supabase-adapter.js`, then fetches the parts fresh (so no device keeps stale copies after an update) and starts them.
 - `css/app.css`: all styling. (A few small style additions still live in the code, next to what they style.)
 - `html/pages.html`: the page layout: menu, pages, dialogs.
@@ -73,7 +73,7 @@ See `supabase/phase2.sql` (structure and objects). `schema.sql` holds only `memb
 - People: `members` with role `admin`, `editor`, `viewer` or `pending`, and their `household_id`. Households: `households` (name, join code).
 - Personal data (Journey, notes, page assets, settings) and each person's own calendar boxes: `docs` (`data/users/<id>/...`, `calendars/<id>`); only the owner reads them.
 - Access: everyone in a household reads its data; its admins change structure; its admins and editors change objects. Every shared table has `household_id` (filled by the database, part of the key: built-in classes and properties have the same GUID in every household). Never re-run schema.sql, docs.sql or phase2.sql after households.sql (they stop by themselves).
-- Shared structure (`supabase/shared-structure.sql`): the structure tables' rows are kept under one fixed id (`hl_shared()`, a hidden households row with `shared_structure` true) that every household reads; only system admins write them, from admin.html, **Open Database** (`index.html?structure`, "structure mode": the adapter reads and writes nothing but the structure). Each household's old structure rows stay as a safety copy and are not read. Households have no Settings, Database; their admins keep All objects and Backup. `canStruct()` (js/core.js) says whether this screen may change the structure. A class's Knowledge category is the household's own (`K.clsCats`, `clsCat(k)`); a class's `module` is a module key. NACLs name roles only.
+- Shared structure (`supabase/shared-structure.sql`): the structure tables' rows are kept under one fixed id (`hl_shared()`, a hidden households row with `shared_structure` true) that every household reads; only system admins write them, from admin.html, **Structure** (`index.html?structure` in a frame, "structure mode": the adapter reads and writes nothing but the structure). Each household's old structure rows stay as a safety copy and are not read. Households have no Settings, Database; their admins keep All objects and Backup. `canStruct()` (js/core.js) says whether this screen may change the structure. A class's Knowledge category is the household's own (`K.clsCats`, `clsCat(k)`); a class's `module` is a module key. NACLs name roles only.
 - Modules per household: `household_modules`. System modules are always allowed; `moduleAllowed(key)` in `js/modules.js` decides what the app offers.
 
 ## Pages (for orientation)

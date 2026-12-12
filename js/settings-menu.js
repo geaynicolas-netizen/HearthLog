@@ -34,10 +34,12 @@
     if(!window.HEARTHLOG_STRUCTURE) return;
     document.body.classList.add('struct-mode');
     document.querySelectorAll('.cat[data-cat]:not([data-cat="database"])').forEach(x => { x.hidden = true; });
-    document.body.insertAdjacentHTML('afterbegin', '<div class="struct-bar" role="note"><span><strong>Shared structure.</strong> Every household uses these object types, classes, properties, value lists and workflows.</span><a class="nb" href="admin.html">Back to the admin page</a></div>');
+    // inside the admin page (Structure) the page around it has the menu: no bar here
+    if(window.top === window) document.body.insertAdjacentHTML('afterbegin', '<div class="struct-bar" role="note"><span><strong>Shared structure.</strong> Every household uses these object types, classes, properties, value lists and workflows.</span><a class="nb" href="admin.html">Back to the admin page</a></div>');
     const st = document.createElement('style');
     st.textContent = 'body.struct-mode .menu,body.struct-mode .cat-group-title,body.struct-mode .cat-sub:not([data-sub-cat="database"]){display:none !important}'
       + 'body.struct-mode .cat[hidden]{display:none !important}'
+      + (window.top === window ? '' : 'body.struct-mode .cats{display:none !important}')   // the admin page's menu lists the sections
       + '.struct-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:12px auto 0;max-width:1100px;padding:12px 18px;border-radius:18px;background:rgba(232,242,228,.92);border:1px solid rgba(60,90,75,.22);color:#3d5446;box-shadow:0 4px 14px rgba(40,70,55,.08)}'
       + '.struct-bar .nb{min-height:40px;display:inline-flex;align-items:center;text-decoration:none}';
     document.head.appendChild(st);
