@@ -237,11 +237,38 @@
     const cur = null;
     const row = (p, isPri) => `<div class="row"><div><div class="row-label">${esc(p.name)}</div><div class="row-hint">${esc(p.focus || '')}</div></div><div class="row-end">${isPri ? '<span class="muted small">Primary</span>' : ''}${p.required ? '<span class="mod-sys">System module</span><span class="prof-lock" role="img" aria-label="System module" title="A System module: the app needs it, so it comes with every profile and cannot be removed"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="#fff"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="15.5" r="1.4" fill="#b9c4be"/></svg></span>' : ''}<span class="set-icon" aria-hidden="true">${profSvg(p)}</span><button class="nb edit-btn" type="button" data-edit-prof="${p.id}" aria-label="Edit ${esc(p.name)}" title="Edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button></div></div>`;
     pri.innerHTML = cur ? row(cur, true) : '<p class="row-hint">No professions yet.</p>';
-    // required professions come first, the rest keep their order
-    const others = P.filter(p => !cur || p.id !== cur.id).map((p, i) => [p, i]).sort((a, b) => (b[0].required ? 1 : 0) - (a[0].required ? 1 : 0) || a[1] - b[1]).map(x => x[0]);
-    sec.innerHTML = others.length ? others.map(p => row(p, false)).join('') : '<p class="row-hint">No professions yet.</p>';
+    // Every module is listed, with a switch to show it on Fellowship and Professions. System modules are always on.
+    // A module the household's plan does not include is locked (a system admin turns it on, on the admin page).
+    const sw = (key, on, locked, why) => `<button class="mod-switch" type="button" role="switch" aria-checked="${on}" data-mod-toggle="${esc(key)}"${locked ? ' disabled' : ''} title="${esc(why)}" aria-label="${esc(why)}"><i></i></button>`;
+    const modRow = m => {
+      const p = profOfModule(m.key), allowed = moduleAllowed(m.key), on = allowed && !!p && !p.off;
+      if(p && p.required) return row(p, false);
+      const why = !allowed ? `${m.name} is not part of your household's plan` : on ? `Turn ${m.name} off` : `Turn ${m.name} on`;
+      return `<div class="row${allowed ? '' : ' mod-locked'}"><div><div class="row-label">${esc(p ? p.name : m.name)}</div><div class="row-hint">${allowed ? esc((p && p.focus) || m.focus || '') : 'Not part of your household\'s plan'}</div></div><div class="row-end">${allowed ? '' : '<span class="mod-sys mod-plan">Locked</span>'}${p ? `<span class="set-icon" aria-hidden="true">${profSvg(p)}</span>` : ''}${sw(m.key, on, !allowed, why)}${p && allowed ? `<button class="nb edit-btn" type="button" data-edit-prof="${p.id}" aria-label="Edit ${esc(p.name)}" title="Edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>` : ''}</div></div>`;
+    };
+    const mods = MODULE_INFO.slice().sort((a, b) => (b.system ? 1 : 0) - (a.system ? 1 : 0) || (moduleAllowed(b.key) ? 1 : 0) - (moduleAllowed(a.key) ? 1 : 0) || a.name.localeCompare(b.name));
+    // professions without a module (plain pages) keep their rows
+    const plain = P.filter(p => (!cur || p.id !== cur.id) && !moduleOf(p));
+    const html = mods.map(modRow).join('') + plain.map(p => row(p, false)).join('');
+    sec.innerHTML = html || '<p class="row-hint">No professions yet.</p>';
+  }
+  // the switch: on gives the module its profession (made the first time), off only hides it; nothing is deleted
+  function toggleModule(key){
+    const m = moduleInfo(key); if(!m || m.system || !moduleAllowed(key)) return;
+    let p = profOfModule(key);
+    if(p && !p.off) p.off = true;
+    else if(p) delete p.off;
+    else{
+      p = {id: uid(), name: m.name, skill: 0, cap: 300, focus: m.focus || '', main: false, module: key};
+      const c = modCls(m); if(c){ p.skillCls = c; p.clsFor = c; p.clsXp = objectsOfClass(c).length; }
+      P.push(p);
+    }
+    if(p.off && profOpenId === p.id) profOpenId = null;
+    saveP(); paintProfSettings(); try{ paintProfDetail(); }catch(e){} renderProf();
   }
   document.getElementById('cat-professions').addEventListener('click', e => {
+    const t = e.target.closest('[data-mod-toggle]');
+    if(t){ if(!t.disabled) toggleModule(t.dataset.modToggle); return; }
     const a = e.target.closest('[data-add-prof]');
     if(a){ openProf(null, a.dataset.addProf); return; }
     const ed = e.target.closest('[data-edit-prof]');

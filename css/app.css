@@ -433,6 +433,16 @@ input::placeholder,textarea::placeholder{color:#a7b2ac;opacity:1}
 .sec-head .icon-group-title{margin:0}
 .sec-add{padding:2px 12px;font-size:1.1rem;line-height:1.3}
 .sec-btns{display:flex;align-items:center;gap:8px}
+/* on/off switch (Settings, Professions): a 40 px tap target around a pastel track */
+.mod-switch{position:relative;flex:none;width:52px;height:40px;border:0;background:none;padding:0;cursor:pointer}
+.mod-switch i{position:absolute;left:4px;right:4px;top:9px;height:22px;border-radius:11px;background:#e4e0da;border:1px solid #d6d0c7;transition:background .2s}
+.mod-switch i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(60,50,40,.25);transition:transform .2s}
+.mod-switch[aria-checked="true"] i{background:#a8d5ba;border-color:#8cc3a2}
+.mod-switch[aria-checked="true"] i::after{transform:translateX(22px)}
+.mod-switch:disabled{cursor:not-allowed;opacity:.55}
+.mod-switch:focus-visible{outline:2px solid #7aa8c4;outline-offset:2px;border-radius:12px}
+.mod-locked .row-label{opacity:.6}
+.mod-plan{background:#ece7e1;color:#6f675e}
 .sec-btns [hidden],body:not(.admin-ok) #memberInvite{display:none}
 .row-end{display:flex;align-items:center;gap:12px}
 .ct-wrap{margin:18px 0}

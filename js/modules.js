@@ -17,6 +17,9 @@
     const m = moduleInfo(key); if(!m) return false; if(m.system) return true;
     const h = window.HEARTHLOG_HOUSEHOLD; return !h || !Array.isArray(h.modules) || h.modules.includes(key);
   };
+  // whether a profession shows on Fellowship and Professions: not turned off by the person (Settings, Professions)
+  // and its module in the household's plan (a system admin turns modules on and off per household)
+  const profShown = p => !!p && !p.off && (!p.module || moduleAllowed(p.module));
   const MOD_CLS = {person: () => GID.cls.person, recipe: () => GID.cls.recipe, fish: () => GID.cls.fish, document: () => (CLASSES.find(k => /^documents?$/i.test(k.name)) || {}).id};
   const modCls = m => m && m.class && MOD_CLS[m.class] ? MOD_CLS[m.class]() : null;
   const profOfModule = key => P.find(p => p.module === key) || null;

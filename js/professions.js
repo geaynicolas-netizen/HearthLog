@@ -110,7 +110,8 @@
     const main = P.find(p => p.main);
     const cm = document.getElementById('charMain');
     if(cm) cm.innerHTML = ''; // the primary profession card is no longer shown on the Household page
-    const list = main ? [main, ...P.filter(p => p !== main)] : P;
+    const shown = P.filter(profShown);
+    const list = main && profShown(main) ? [main, ...shown.filter(p => p !== main)] : shown;
     el.innerHTML = list.length ? list.map(p => {
       const pct = pctOf(p);
       return `<div class="cp-row"><div class="cp-top"><span>${esc(p.name)}</span><span>${p.skill} / ${p.cap}</span></div><div class="cp-bar"><i style="width:${pct}%"></i></div></div>`;
@@ -118,7 +119,7 @@
     // every profession as a card on the Character page
     const top = document.getElementById('charTop');
     if(top){
-      const four = P.slice();
+      const four = P.filter(profShown);
       top.innerHTML = four.map(p => `<button type="button" class="cp-card" data-top-prof="${esc(p.id)}" aria-label="Open ${esc(p.name)}"><span class="prof-icon" aria-hidden="true">${profSvg(p)}</span><strong>${esc(p.name)}</strong></button>`).join('');
     }
   }
