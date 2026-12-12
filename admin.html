@@ -55,12 +55,12 @@ input[type=text],input[type=search]{font:inherit;min-height:40px;padding:7px 14p
 .person:first-child{border-top:0}
 .chip{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.82em;background:#e3f0e8;color:#2d5a43;white-space:nowrap}
 .chip.wait{background:#f6ead9;color:#7a5523}
-.mods{display:flex;flex-wrap:wrap;gap:8px}
-.mod{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid rgba(60,90,75,.22);background:rgba(255,255,255,.75);cursor:pointer}
-.mod[aria-pressed="true"]{background:#e3f0e8;border-color:var(--accent)}
-.mod .tick{width:16px;height:16px;border-radius:50%;border:1.5px solid rgba(60,90,75,.45);flex:none}
-.mod[aria-pressed="true"] .tick{background:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 3px #e3f0e8}
-.mod.sys{cursor:default}
+.mods{width:100%;border-collapse:collapse}
+.mods th{text-align:left;font-weight:600;font-size:.8em;letter-spacing:.06em;text-transform:uppercase;color:var(--muted, #5a6b62);padding:4px 0 6px}
+.mods th:last-child,.mods td:last-child{text-align:right}
+.mods td{padding:8px 0;border-top:1px solid var(--edge)}
+.mods .lock{width:13px;height:13px;vertical-align:-2px;margin-right:6px;opacity:.7}
+.chip.off{background:#eef0ee;color:#5a6b62}
 .lock{width:14px;height:14px;flex:none}
 .msg{min-height:1.2em;color:#a2412a;font-size:.9em;margin-top:8px}
 .msg.ok{color:var(--accent)}
@@ -126,7 +126,7 @@ dialog h2{margin-bottom:8px}
   const HINT = {
     structure: 'Object types, classes, properties, value lists, workflows and NACLs. They are the same for every household, and only system admins change them. No household\'s objects are shown here.',
     assets: 'Icons and colours. Every household sees the same ones, and only system admins change them. Each person still picks their own background.',
-    modules: 'Each module\'s name, focus, icon and page background. Every household sees the same ones, and only system admins change them. Which households may use a module is set under Households.'
+    modules: 'Each module\'s name, focus, icon and page background. Every household sees the same ones, and only system admins change them. Switch a module off to lock it for every household. Each household\'s admins turn the other modules on or off for their household; Households shows which are active.'
   };
   const frameDoc = () => { try{ return $('structFrame').contentDocument; }catch(e){ return null; } };
   let frameReady = false, onReady = [];
@@ -207,15 +207,17 @@ dialog h2{margin-bottom:8px}
 
   async function load(){
     $('topMsg').textContent = ''; $('reload').disabled = true;
-    const [h, m, hm, em] = await Promise.all([
+    const [h, m, hm, em, lk] = await Promise.all([
       sb.from('households').select('id,name,join_code,created_at').order('created_at'),
       sb.from('members').select('user_id,name,role,household_id,created_at'),
       sb.from('household_modules').select('household_id,module'),
-      sb.rpc('admin_member_emails')]);
+      sb.rpc('admin_member_emails'),
+      sb.from('collections').select('extra').eq('household_id', '00000000-0000-4000-8000-000000000000').eq('path', 'structure/modules').maybeSingle()]);
     $('reload').disabled = false;
     const err = h.error || m.error || hm.error;
     if(err){ $('topMsg').textContent = 'Could not read the households: ' + err.message; return; }
     D.homes = h.data || []; D.people = m.data || []; D.mods = hm.data || [];
+    D.locked = (lk && lk.data && lk.data.extra && Array.isArray(lk.data.extra.locked)) ? lk.data.extra.locked : [];
     D.emails = {}; (em.data || []).forEach(r => { D.emails[r.user_id] = r.email; });
     if(em.error) $('topMsg').textContent = 'Email addresses are not shown: run supabase/admin.sql once.';
     paint();
@@ -243,9 +245,13 @@ dialog h2{margin-bottom:8px}
         <h3>People</h3>
         <div class="people">${ppl.length ? ppl.map(p => `<div class="person"><div>${esc(p.name || 'Unnamed')}${D.emails[p.user_id] ? ` <span class="muted small">${esc(D.emails[p.user_id])}</span>` : ''}</div><span class="chip${p.role === 'pending' ? ' wait' : ''}">${esc(ROLE[p.role] || p.role)}</span></div>`).join('') : '<p class="muted small" style="margin:0">Nobody.</p>'}</div>
         <h3>Modules</h3>
-        <div class="mods">${MODS.map(mo => mo.system
-          ? `<span class="mod sys" aria-pressed="true" title="A System module: every household has it">${LOCK}${esc(mo.name)}</span>`
-          : `<button type="button" class="mod" data-mod="${esc(mo.key)}" aria-pressed="${on.has(mo.key)}"><span class="tick"></span>${esc(mo.name)}</button>`).join('')}</div>
+        <table class="mods"><thead><tr><th scope="col">Module</th><th scope="col">Active</th></tr></thead><tbody>${MODS.map(mo => {
+          const st = mo.system ? '<span class="chip" title="A System module: every household has it">Always</span>'
+            : D.locked.includes(mo.key) ? '<span class="chip off" title="Locked for every household on the Modules page">Locked for all</span>'
+            : on.has(mo.key) ? '<span class="chip">Yes</span>' : '<span class="chip off">No</span>';
+          return `<tr><td>${mo.system ? LOCK : ''}${esc(mo.name)}</td><td>${st}</td></tr>`;
+        }).join('')}</tbody></table>
+        <p class="muted small" style="margin:6px 0 0">The household's admins turn modules on or off in their Settings, Professions.</p>
         <div class="msg" data-msg></div>
       </section>`;
     }).join('');
@@ -254,19 +260,6 @@ dialog h2{margin-bottom:8px}
   const homeOf = el => { const c = el.closest('[data-h]'); return c && D.homes.find(h => h.id === c.dataset.h); };
   const say = (el, t, ok) => { const m = el.closest('[data-h]').querySelector('[data-msg]'); m.textContent = t; m.classList.toggle('ok', !!ok); };
 
-  $('list').addEventListener('click', async e => {
-    const b = e.target.closest('[data-mod]'); if(!b) return;
-    const h = homeOf(b), key = b.dataset.mod, mo = MODS.find(x => x.key === key), turnOn = b.getAttribute('aria-pressed') !== 'true';
-    if(!turnOn && !await ask('Turn off ' + mo.name + '?', 'The ' + mo.name + ' page is no longer offered to ' + h.name + '. Nothing they saved is deleted: it comes back when the module is turned on again.', 'Turn off')) return;
-    b.disabled = true;
-    const r = turnOn ? await sb.from('household_modules').insert({household_id: h.id, module: key})
-                     : await sb.from('household_modules').delete().eq('household_id', h.id).eq('module', key);
-    b.disabled = false;
-    if(r.error){ say(b, 'Could not change ' + mo.name + ': ' + r.error.message); return; }
-    if(turnOn) D.mods.push({household_id: h.id, module: key}); else D.mods = D.mods.filter(x => !(x.household_id === h.id && x.module === key));
-    b.setAttribute('aria-pressed', String(turnOn));
-    say(b, mo.name + (turnOn ? ' is on' : ' is off') + ' for ' + h.name + '. They see it the next time they open Hearthlog.', true);
-  });
   $('list').addEventListener('submit', async e => {
     const f = e.target.closest('[data-rename]'); if(!f) return;
     e.preventDefault();
