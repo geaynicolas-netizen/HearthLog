@@ -1,8 +1,8 @@
 # Hearthlog
 
-Hearthlog is a shared household database and dashboard for one family (2 adults, 2 kids). It is built like a small M-Files: everything is an object with a class, and the class decides which properties the object has. It runs on a wall-mounted tablet as its only app, and on the family's phones and computers.
+Hearthlog is a shared household database and dashboard for one family (2 adults, 2 kids). It is built like a small M-Files: everything is an object with a class, and the class decides which properties the object has. Each family member uses it on their own phone and computer, signed in with their own profile (own account). A shared household tablet is only an idea for now: if one is added, it would get a "Household" account of its own (and maybe later a quick "who's using it" switch with a PIN).
 
-It started as a single-file claude.ai artifact (`index.html`, about 7,000 lines, plain HTML/CSS/JS, no framework). It is now being moved to **Supabase (Postgres)**, hosted on **GitHub Pages** from this repo. Keep the artifact version working until the Supabase version is ready; the tablet switches over only then.
+It started as a single-file claude.ai artifact (`index.html`, about 7,000 lines, plain HTML/CSS/JS, no framework). It is now being moved to **Supabase (Postgres)**, hosted on **GitHub Pages** from this repo. Keep the artifact version working until the Supabase version is ready; the family switches over only then.
 
 ## Terms (use them exactly)
 
@@ -32,7 +32,7 @@ It started as a single-file claude.ai artifact (`index.html`, about 7,000 lines,
 - Never use fully black text.
 - Calm pastel look: rounded cards, light borders, soft shadows. Buttons are pastel; icons are the hand-drawn grey style with a small cloud and sparkles.
 - Units are metric. Dates and times follow the user's locale (Finland).
-- Touch first: tap targets of at least about 40 px, because of the tablet. Anything shown on hover must also work on tap.
+- Touch first: tap targets of at least about 40 px, because of phones (and a possible tablet). Anything shown on hover must also work on tap.
 - "Calendar" means Google Calendar.
 
 ## How the Supabase version runs (phase 1)
