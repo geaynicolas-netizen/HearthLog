@@ -30,3 +30,11 @@ alter table gcal_oauth_states enable row level security;
 -- no policies on purpose: only the edge function (service role) can use these tables
 revoke all on gcal_connection from anon, authenticated;
 revoke all on gcal_oauth_states from anon, authenticated;
+
+-- newer Supabase projects do not give table permissions by default, not even to the server's own
+-- role: the edge function (service_role) needs them to read members and keep the connection
+grant usage on schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;
+alter default privileges in schema public grant select, insert, update, delete on tables to service_role;
+alter default privileges in schema public grant usage, select on sequences to service_role;

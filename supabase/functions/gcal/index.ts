@@ -50,7 +50,8 @@ async function caller(req: Request) {
   if (!jwt) throw new Fail('not_signed_in', 'Sign in to Hearthlog first.', 401);
   const { data, error } = await db.auth.getUser(jwt);
   if (error || !data.user) throw new Fail('not_signed_in', 'Sign in to Hearthlog first.', 401);
-  const { data: m } = await db.from('members').select('role').eq('user_id', data.user.id).maybeSingle();
+  const { data: m, error: me } = await db.from('members').select('role').eq('user_id', data.user.id).maybeSingle();
+  if (me) throw new Fail('server_error', 'The calendar server cannot read the members table (' + me.message + '). Run supabase/calendar.sql again.', 500);
   const role = m && m.role !== 'pending' ? m.role : 'none';
   if (role === 'none') throw new Fail('no_access', 'You do not have access to this household yet.', 403);
   return { id: data.user.id, role: role as string };
