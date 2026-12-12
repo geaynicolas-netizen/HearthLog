@@ -33,21 +33,21 @@ code{font-size:.92em;background:#f3efe9;border-radius:6px;padding:1px 5px}
 
 <h2>Your Hearthlog account</h2>
 <ul>
-<li>To sign in you create an account with an email address and a password. The password is stored only as a secure hash; nobody can read it.</li>
+<li>To sign in you create an account with an email address and a password, or you use <strong>Continue with Google</strong>. The password is stored only as a secure hash; nobody can read it. With Google sign-in, Hearthlog receives only your name and email address from Google (no calendar or other data).</li>
 <li>Hearthlog keeps your name, your role in the household (admin, editor, viewer or waiting for access) and what you save in the app: objects, journey entries, notes, lists and settings.</li>
 <li>Shared household data can be seen by the household's approved members. Your personal data (for example your journey and notes) can be read only by you.</li>
 </ul>
 
 <h2>Google Calendar</h2>
-<p>An admin can connect one Google account to show the household's calendars in Hearthlog. When connecting, Google asks for permission to:</p>
+<p>An admin can connect one Google account to show the household's calendars in Hearthlog. Each member can also connect their own Google account, to see their own calendars in Hearthlog; those are shown only to that member. When connecting, Google asks for permission to:</p>
 <ul>
 <li><strong>See the list of calendars and their events, and free/busy times</strong> (<code>calendar.readonly</code>), so the admin can choose which calendars to show, and so Hearthlog can show their events or busy times.</li>
 <li><strong>See and add events</strong> (<code>calendar.events</code>), so events added in Hearthlog also appear in the chosen Google calendar.</li>
 </ul>
 <p>How this data is used:</p>
 <ul>
-<li>Events are read from Google when Hearthlog is opened and shown to the household's signed-in members. They are not copied into Hearthlog's database.</li>
-<li>Hearthlog stores only what it needs to keep the connection: the connected Google account's email address, the access keys Google issues (tokens) and the list of calendars the admin chose, with their names and colours. These are kept on the server and are never sent to anyone's browser.</li>
+<li>Events are read from Google when Hearthlog is opened and shown to the household's signed-in members (a member's own calendars: only to that member). They are not copied into Hearthlog's database.</li>
+<li>Hearthlog stores only what it needs to keep the connection: the connected Google account's email address, the access keys Google issues (tokens) and the list of calendars chosen (by the admin, or for a member's own connection, the calendars that member shows in Google Calendar), with their names and colours. These are kept on the server and are never sent to anyone's browser.</li>
 <li>Hearthlog adds an event to Google Calendar only when a member adds one in Hearthlog. It does not change or delete existing events.</li>
 <li>Google data is used only to show and add calendar events in Hearthlog. It is not sold, not used for advertising, not shared with anyone outside the household, and not used to train AI or machine-learning models.</li>
 </ul>
@@ -65,7 +65,7 @@ code{font-size:.92em;background:#f3efe9;border-radius:6px;padding:1px 5px}
 
 <h2>Removing data</h2>
 <ul>
-<li><strong>Google Calendar:</strong> an admin can press <em>Disconnect</em> on the Calendar page. Hearthlog then deletes the stored keys and calendar choice and asks Google to revoke them. You can also remove Hearthlog's access at any time in your Google Account, under <a href="https://myaccount.google.com/permissions">Third-party apps and services</a>.</li>
+<li><strong>Google Calendar:</strong> an admin can press <em>Disconnect</em> on the Calendar page, and each member can press <em>Hide my calendar</em> for their own connection. Hearthlog then deletes the stored keys and calendar choice and asks Google to revoke them (unless the same Google account is still connected as the household calendar). You can also remove Hearthlog's access at any time in your Google Account, under <a href="https://myaccount.google.com/permissions">Third-party apps and services</a>.</li>
 <li><strong>Your account:</strong> ask the household's admin to remove your account and your personal data.</li>
 </ul>
 

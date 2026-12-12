@@ -23,7 +23,11 @@
   .sb-card button.pri{background:#33704f;border-color:#33704f;color:#fff}
   .sb-card .row{display:flex;gap:8px;flex-wrap:wrap}
   .sb-card .msg{min-height:1.2em;font-size:.9em;color:#a2412a}
-  .sb-card .ok{color:#33704f}`;
+  .sb-card .ok{color:#33704f}
+  .sb-card button.google{display:flex;align-items:center;justify-content:center;gap:10px}
+  .sb-card button.google svg{width:18px;height:18px;flex:none}
+  .sb-card .or{display:flex;align-items:center;gap:10px;color:#6a7a72;font-size:.85em}
+  .sb-card .or::before,.sb-card .or::after{content:"";flex:1;border-top:1px solid rgba(60,90,75,.18)}`;
   function veil(html){
     if(!document.getElementById('sb-style')){ const st = document.createElement('style'); st.id = 'sb-style'; st.textContent = css; document.head.appendChild(st); }
     let v = document.getElementById('sb-veil');
@@ -39,6 +43,8 @@
     await bodyReady();
     return new Promise(resolve => {
       const v = veil(`<h1 id="sb-h">Hearthlog</h1><p>Sign in to your household.</p>
+        <button type="button" class="google" id="sb-google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
+        <div class="or">or with email</div>
         <form id="sb-form" class="sb-form" style="display:grid;gap:12px" autocomplete="on">
           <label>Email<input id="sb-email" type="email" required autocomplete="email"></label>
           <label>Password<input id="sb-pass" type="password" required minlength="6" autocomplete="current-password"></label>
@@ -47,6 +53,12 @@
         </form>`);
       const msg = (t, ok) => { const m = v.querySelector('#sb-msg'); m.textContent = t; m.classList.toggle('ok', !!ok); };
       const vals = () => ({email: v.querySelector('#sb-email').value.trim(), password: v.querySelector('#sb-pass').value});
+      // Google sign-in: Google sends the person back here, and the page starts again signed in
+      v.querySelector('#sb-google').addEventListener('click', async () => {
+        msg('Opening Google…', true);
+        const {error} = await sb.auth.signInWithOAuth({provider: 'google', options: {redirectTo: location.origin + location.pathname}});
+        if(error) msg(/not enabled|provider/i.test(error.message) ? 'Google sign-in is not set up yet. Use your email and password.' : 'Could not open Google: ' + error.message);
+      });
       v.querySelector('#sb-form').addEventListener('submit', async e => {
         e.preventDefault(); msg('Signing in…', true);
         const {data, error} = await sb.auth.signInWithPassword(vals());
@@ -532,6 +544,13 @@
       location.href = url;
     },
     disconnect: () => gcalCall({action: 'disconnect'}),
+    // the person's own Google Calendar (shown only to them), and an admin making their own account the household's
+    async myConnect(){
+      const {url} = await gcalCall({action: 'myConnect', returnTo: location.origin + location.pathname});
+      location.href = url;
+    },
+    myDisconnect: () => gcalCall({action: 'myDisconnect'}),
+    useMine: () => gcalCall({action: 'useMine'}),
     // every calendar the household account can see, and the household's choice of which to show
     calendars: async () => (await gcalCall({action: 'calendars'})).items || [],
     setCalendars: async list => (await gcalCall({action: 'setCalendars', calendars: list})).calendars || [],

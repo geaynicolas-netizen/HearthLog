@@ -324,6 +324,9 @@
         <span class="muted small" id="gcalStatus" aria-live="polite"></span>
         <button class="nb" type="button" id="gcalPick" hidden>Calendars</button>
         <button class="nb" type="button" id="gcalDisconnect" hidden>Disconnect</button>
+        <button class="nb" type="button" id="gcalUseMine" hidden>Use my Google account for the household</button>
+        <button class="nb" type="button" id="gcalMine" hidden>Show my Google Calendar</button>
+        <button class="nb" type="button" id="gcalMineOff" hidden>Hide my calendar</button>
       </div>
       <div class="gcal-cals" id="gcalCals" role="group" aria-label="Show calendars" hidden></div>
       <div id="calBody"></div>
@@ -814,6 +817,13 @@
   </form>
 </dialog>
 
+<dialog id="gcAskDlg" aria-labelledby="gcAskTitle">
+  <form method="dialog" autocomplete="off">
+    <h3 id="gcAskTitle" class="pane-title" style="margin:0"></h3>
+    <p class="dlg-hint" id="gcAskWhat" style="margin:0"></p>
+    <div class="dlg-foot"><button class="nb" type="button" id="gcAskCancel">Cancel</button><button class="nb primary" type="button" id="gcAskOk"></button></div>
+  </form>
+</dialog>
 <dialog id="gcDisDlg" aria-labelledby="gcDisTitle">
   <form method="dialog" autocomplete="off">
     <h3 id="gcDisTitle" class="pane-title" style="margin:0">Disconnect Google Calendar?</h3>

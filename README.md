@@ -63,3 +63,24 @@ The connected Google account can show more than its own calendar:
 
 Then in Hearthlog, Calendar, **Calendars** (admins): tick the calendars to show, write whose each one is (for example a name, or "Household"), and mark where new events go. Every device then shows them in their own colours, with buttons to show everyone or one calendar. When adding an event you can choose the calendar.
 
+
+### Your own calendar (each person)
+
+Next to the household calendar, everyone can see their own Google Calendar. Calendar, **Show my Google Calendar**: Google suggests the account you signed in with; press Allow. Your own calendars then show only to you, on top of the household calendar; a calendar that is also a household calendar shows once. **Hide my calendar** stops it (nothing is deleted in Google).
+
+- Setup: run `supabase/personal-calendar.sql` once (after `households.sql`), then deploy the `gcal` function again. It uses the same Google Cloud project and keys as the household calendar.
+- While that Google Cloud project is in "Testing" mode, add every person's Google account under OAuth consent screen, **Test users** (up to 100). Before households outside the family use it, Google has to review the app (calendar access is a "sensitive" permission): it asks for the privacy page and a short video.
+- **Admins**: if your own Google account should also be the household calendar, press **Use my Google account for the household**, then tick in **Calendars** which of your calendars everyone sees. The others stay only yours.
+
+## Sign in with Google
+
+The sign-in screen has **Continue with Google** next to email and password. A new Google account then chooses to create or join a household, like any new account. An existing account with the same email is linked to it automatically, so it keeps its household and role.
+
+One-time setup (use a **separate** Google Cloud project from the calendar one: plain sign-in only asks for name and email, so it can be opened to everyone without Google's review):
+
+1. **Google Cloud Console**: create a project (for example "Hearthlog sign-in"). OAuth consent screen: User type **External**, app name "Hearthlog", your email, the privacy page address (`.../privacy.html`); scopes: only email, profile and openid. Press **Publish app**.
+2. Credentials, Create credentials, **OAuth client ID**, type **Web application**. Under Authorized redirect URIs add
+   `https://mbezgmuqkexiexjftenv.supabase.co/auth/v1/callback`
+   Copy the **Client ID** and **Client secret**.
+3. **Supabase, Authentication, Sign In / Providers, Google**: switch it on and paste the two values (they stay in Supabase, never in this repo). Save.
+4. **Supabase, Authentication, URL Configuration**: the Hearthlog address must be under **Redirect URLs** (it already is if email sign-in works).

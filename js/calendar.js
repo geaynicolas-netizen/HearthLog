@@ -1,7 +1,10 @@
 // Hearthlog: Google Calendar: connection, calendars, month / week / day views.
 // Part of one program: index.html loads every js/ file in order and runs them together, so they share their names.
   // ---------- Google Calendar connection ----------
-  const GC = {mcp: null, on: false, state: 'idle', msg: '', events: [], range: '', pending: '', up: [], bd: [], sideOk: false, bdOk: false, email: '', canManage: false, cals: [], filter: ''};
+  const GC = {mcp: null, on: false, state: 'idle', msg: '', events: [], range: '', pending: '', up: [], bd: [], sideOk: false, bdOk: false, email: '', canManage: false, cals: [], filter: '',
+    house: false, mine: {connected: false, email: ''}, canUseMine: false};
+  // Supabase version: the household calendar (GC.house, everyone sees it) and, for each person, their own Google
+  // Calendar (GC.mine, only they see it; its calendars come with mine: true)
   // Supabase version: one Google Calendar for the whole household, connected by an admin (see supabase-adapter.js)
   const GC_SB = window.HEARTHLOG_HOST === 'supabase';
   if(!GC_SB){ try{ GC.on = localStorage.getItem('hearthbook-gcal-on') === '1'; }catch(e){} }
@@ -95,11 +98,16 @@
       na: 'Google Calendar is not available in this view.'
     };
     el.textContent = GC.on || GC.state !== 'idle' ? text[GC.state] : text.idle;
-    btn.textContent = 'Connect Google Calendar'; btn.hidden = !!GC.on;
-    { const d = document.getElementById('gcalDisconnect'); if(d) d.hidden = !(GC_SB && GC.on && GC.canManage); }
-    { const pk = document.getElementById('gcalPick'); if(pk) pk.hidden = !(GC_SB && GC.on && GC.canManage); }
+    // with only their own calendar on, an admin can still connect the household's
+    const houseOff = GC_SB && GC.on && !GC.house;
+    btn.textContent = houseOff ? 'Connect household calendar' : 'Connect Google Calendar'; btn.hidden = houseOff ? !GC.canManage : !!GC.on;
+    { const d = document.getElementById('gcalDisconnect'); if(d) d.hidden = !(GC_SB && GC.house && GC.canManage); }
+    { const pk = document.getElementById('gcalPick'); if(pk) pk.hidden = !(GC_SB && GC.house && GC.canManage); }
+    { const m = document.getElementById('gcalMine'); if(m) m.hidden = !GC_SB || GC.mine.connected || GC.state === 'na'; }
+    { const m = document.getElementById('gcalMineOff'); if(m){ m.hidden = !(GC_SB && GC.mine.connected); m.title = GC.mine.email ? 'Your own calendar: ' + GC.mine.email : ''; } }
+    { const u = document.getElementById('gcalUseMine'); if(u) u.hidden = !(GC_SB && GC.canUseMine); }
     gcPaintCals();
-    { const r = document.getElementById('gcalRefresh'); if(r){ r.hidden = !GC.on; r.classList.toggle('spin', GC.state === 'loading'); r.onclick = () => btn.click(); } }
+    { const r = document.getElementById('gcalRefresh'); if(r){ r.hidden = !GC.on; r.classList.toggle('spin', GC.state === 'loading'); r.onclick = () => gcConnect(); } }
   }
   function gcFail(err){
     if(err && err.message === 'unavailable'){ GC.state = 'na'; return; }
@@ -197,15 +205,21 @@
     gcNotes();
     renderSide();
   }
-  async function gcConnect(){
+  function gcTakeStatus(st){
+    GC.canManage = !!st.canManage; GC.email = st.email || ''; gcSetCals(st.calendars);
+    GC.house = !!st.connected; GC.mine = st.mine || {connected: false, email: ''}; GC.canUseMine = !!st.canUseMine;
+  }
+  async function gcConnect(e){
     if(GC_SB){
-      // the household connection: an admin connects it once with Google; everyone else just uses it
+      // the household connection: an admin connects it once with Google; everyone else just uses it.
+      // (Only the Connect button opens Google; refreshing with only one's own calendar on just reloads.)
+      const pressed = !!(e && e.currentTarget && e.currentTarget.id === 'gcalConnect');
       const g = await getMcp();
       let st = null;
       try{ st = g && await g.status(); }catch(e){ gcFail(e); gcStatus(); return; }
       if(!st){ GC.state = 'na'; gcStatus(); return; }
-      GC.canManage = !!st.canManage; GC.email = st.email || ''; gcSetCals(st.calendars);
-      if(!st.connected){
+      gcTakeStatus(st);
+      if(!st.connected && (pressed || !GC.mine.connected)){
         if(st.canManage){
           GC.state = 'loading'; gcStatus(); document.getElementById('gcalStatus').textContent = 'Opening Google…';
           try{ await g.connect(); }catch(e){ gcFail(e); gcStatus(); }
@@ -229,13 +243,13 @@
     (async () => {
       const g = await getMcp(); if(!g) return;
       let st; try{ st = await g.status(); }catch(e){ return; }
-      GC.canManage = !!st.canManage; GC.email = st.email || ''; gcSetCals(st.calendars);
-      if(st.connected){
+      gcTakeStatus(st);
+      if(st.connected || GC.mine.connected){
         GC.on = true; GC.range = ''; gcStatus(); await Promise.all([gcLoad(), gcLoadSide()]); CW.ok = false; try{ loadWeekGcal(); }catch(e){}
         const fresh = GC.cals.length <= 1 && (!GC.cals[0] || GC.cals[0].id === 'primary');
-        if(back === 'connected' && GC.canManage && fresh) gcOpenPicker();
+        if(back === 'connected' && GC.canManage && fresh && GC.house) gcOpenPicker();
       }
-      else if(back && back !== 'connected'){ GC.state = 'error'; GC.msg = back === 'cancelled' ? 'Google Calendar was not connected: the Google page was closed or not allowed.' : 'Google Calendar could not be connected. Try again.'; }
+      else if(back && back !== 'connected' && back !== 'mine'){ GC.state = 'error'; GC.msg = back === 'cancelled' ? 'Google Calendar was not connected: the Google page was closed or not allowed.' : 'Google Calendar could not be connected. Try again.'; }
       gcStatus();
     })();
     document.getElementById('gcalCals').addEventListener('click', e => {
@@ -250,7 +264,7 @@
     function paintPick(){
       if(!pickAll.length){ cl.innerHTML = '<p class="dlg-hint">This Google account has no calendars.</p>'; return; }
       cl.innerHTML = pickAll.map((c, i) => {
-        const cur = gcCalOf(c.id) || (c.primary && gcCalOf('primary')), on = !!cur, canWrite = c.accessRole === 'owner' || c.accessRole === 'writer';
+        const cur = GC.cals.find(x => !x.mine && (x.id === c.id || (c.primary && x.id === 'primary'))), on = !!cur, canWrite = c.accessRole === 'owner' || c.accessRole === 'writer';
         const def = cur && cur.writeDefault && canWrite;
         return `<div class="gc-row" data-i="${i}"${on ? '' : ' data-off'}>
           <input type="checkbox" class="gc-on" id="gcOn${i}" ${on ? 'checked' : ''} aria-label="Show ${esc(c.name || 'calendar')}">
@@ -284,11 +298,49 @@
       if(!list.length){ cm.textContent = 'Choose at least one calendar.'; return; }
       const save = document.getElementById('gcCalSave'); save.disabled = true; cm.textContent = 'Saving…';
       try{
-        const g = await getMcp(); gcSetCals(await g.setCalendars(list));
+        const g = await getMcp(); await g.setCalendars(list);
         cd.close();
-        GC.range = ''; gcStatus(); await Promise.all([gcLoad(), gcLoadSide()]); CW.ok = false; try{ loadWeekGcal(); }catch(e){}
+        await gcReload();   // the household's calendars and the person's own, as the server now has them
       }catch(err){ cm.textContent = (err && err.hint) || 'Could not save the calendars.'; }
       finally{ save.disabled = false; }
+    });
+    // a question in the app's own dialog; resolves true when the person presses the action
+    const ad = document.getElementById('gcAskDlg');
+    const ask = (title, what, ok) => new Promise(res => {
+      document.getElementById('gcAskTitle').textContent = title; document.getElementById('gcAskWhat').textContent = what;
+      const okb = document.getElementById('gcAskOk'), cb = document.getElementById('gcAskCancel');
+      okb.textContent = ok;
+      const done = v => { okb.onclick = cb.onclick = ad.onclose = null; if(ad.open) ad.close(); res(v); };
+      okb.onclick = () => done(true); cb.onclick = () => done(false); ad.onclose = () => done(false);
+      ad.showModal();
+    });
+    const gcReload = async () => {
+      const g = await getMcp(); let st; try{ st = await g.status(); }catch(e){ gcFail(e); gcStatus(); return; }
+      gcTakeStatus(st); GC.on = GC.house || GC.mine.connected; GC.range = ''; GC.events = []; GC.up = []; GC.bd = [];
+      if(GC.on){ GC.state = 'loading'; gcStatus(); await Promise.all([gcLoad(), gcLoadSide()]); } else { GC.state = 'idle'; paintGcal(); renderSide(); }
+      CW.ok = false; try{ loadWeekGcal(); }catch(e){}
+      gcStatus();
+    };
+    // the person's own Google Calendar: Google suggests the account they signed in with
+    document.getElementById('gcalMine').addEventListener('click', async () => {
+      document.getElementById('gcalStatus').textContent = 'Opening Google…';
+      try{ const g = await getMcp(); await g.myConnect(); }catch(e){ gcFail(e); gcStatus(); }
+    });
+    document.getElementById('gcalMineOff').addEventListener('click', async () => {
+      if(!await ask('Hide your own calendar?', 'Hearthlog stops showing ' + (GC.mine.email || 'your own Google Calendar') + ' to you. Nothing is deleted in Google Calendar, and the household calendar stays. You can show it again later.', 'Hide')) return;
+      try{ const g = await getMcp(); await g.myDisconnect(); }catch(e){ gcFail(e); gcStatus(); return; }
+      if(GC.filter && (gcCalOf(GC.filter) || {}).mine) GC.filter = '';
+      await gcReload();
+    });
+    // an admin who uses their own Google Calendar can make that account the household's, then choose which of its calendars everyone sees
+    document.getElementById('gcalUseMine').addEventListener('click', async () => {
+      const what = GC.house
+        ? 'The household calendar changes from ' + (GC.email || 'the connected Google account') + ' to your account ' + (GC.mine.email || '') + '. Next, you choose which of your calendars everyone in the household sees; the others stay only yours.'
+        : 'Your account ' + (GC.mine.email || '') + ' becomes the household calendar. Next, you choose which of your calendars everyone in the household sees; the others stay only yours.';
+      if(!await ask('Use your Google account for the household?', what, 'Use my account')) return;
+      try{ const g = await getMcp(); await g.useMine(); }catch(e){ gcFail(e); gcStatus(); return; }
+      await gcReload();
+      gcOpenPicker();
     });
     const dd = document.getElementById('gcDisDlg');
     document.getElementById('gcalDisconnect').addEventListener('click', () => {
@@ -302,6 +354,7 @@
       GC.on = false; GC.state = 'idle'; GC.email = ''; GC.events = []; GC.up = []; GC.bd = []; GC.range = ''; GC.sideOk = GC.bdOk = false; GC.cals = []; GC.filter = '';
       CW.gcal = []; CW.ok = false;
       gcStatus(); paintGcal(); renderSide(); try{ renderCharWeek(); }catch(e){}
+      if(GC.mine.connected) await gcReload();   // their own calendar still shows
     });
   }
 
