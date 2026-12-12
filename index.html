@@ -1619,7 +1619,7 @@ dialog .txt{min-width:0;width:100%}
     <div class="field"><span class="row-label">Icon colour</span><span style="display:flex;align-items:center;gap:14px"><span id="mAv" aria-hidden="true"></span><input type="color" id="mColor" aria-label="Background colour of the icon" style="width:48px;height:36px;padding:2px;border-radius:10px;border:1px solid #9cb9c7;background:#fff;cursor:pointer"><span class="muted small">The icon shows the person's initials on this colour.</span></span></div>
     <label class="field"><span class="row-label">Role</span><input class="txt" id="mRole" type="text" maxlength="40" placeholder="e.g. Parent, Child"></label>
     <label class="field"><span class="row-label">Notes</span><input class="txt" id="mNotes" type="text" maxlength="120"></label>
-    <div class="dlg-foot"><button class="nb" type="button" id="mDelete" hidden>Remove</button><button class="nb" type="button" id="mCancel">Cancel</button><button class="nb primary" type="submit">Save</button></div>
+    <div class="dlg-foot"><button class="nb" type="button" id="mDelete" data-cfm="They are no longer shown as a family member. Their Person object and everything linked to it stay." hidden>Remove from family</button><button class="nb" type="button" id="mCancel">Cancel</button><button class="nb primary" type="submit">Save</button></div>
   </form>
 </dialog>
 
@@ -1661,7 +1661,7 @@ dialog .txt{min-width:0;width:100%}
   const GID = {
     ot: {document: '530493d9-1edd-4b58-a810-8d1b189e47ad', person: '9932df03-a3bd-4061-aabf-5637e968e068', animal: '03dc48dd-fb96-49a0-9fe6-a1f752c9afb5', location: '0e173ddb-13ae-46ea-b2a1-76c8ac5dc086'},
     cls: {todo: '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d', ptask: 'e5b2d8f3-4c6a-4f9b-8d72-8a3f1c5e9b24', shop: '23452e7e-d24a-41d5-805e-76e9e4289702', document: 'a1234772-160b-423a-8ff7-4989edba819f', note: 'f1a7c0de-4b2e-4c1a-9e57-6d0b3a8e2f41', fish: '5350f7e6-9f51-43ae-b99c-31b811016746', person: '8c477fa6-b129-4299-8828-ea0e5f5ee290', recipe: 'ea688e77-82eb-45bb-b304-eea4c678c5eb'},
-    prop: {relatedTo: '109e5d55-0ee6-487e-a89c-ef72c0172075', person: '7caf7742-ed67-433d-81ce-6e3dc6901636', familymember: '8569cb91-b131-41b5-9442-a2dc7d160f9e', doctype: 'bfe29d60-1c66-421f-9391-747061730b24', birthday: 'b1d4a7e2-6c3f-4f58-9a1e-2d7c5e8f0a93', showTl: 'b2730cce-d10d-4b52-b920-b77722253528', timesSighted: '445586a9-793c-4c86-8bf3-fb950bd95eb4', timesCaught: '1e069a9d-c62b-4966-9e7a-6e70468333dd'}
+    prop: {famRole: 'b7e2d4c3-5c6f-4d8b-8e9f-2a3b4c5d6e72', famNotes: 'c8f3e5d4-6d7a-4e9c-9fa0-3b4c5d6e7f83', relatedTo: '109e5d55-0ee6-487e-a89c-ef72c0172075', person: '7caf7742-ed67-433d-81ce-6e3dc6901636', familymember: '8569cb91-b131-41b5-9442-a2dc7d160f9e', doctype: 'bfe29d60-1c66-421f-9391-747061730b24', birthday: 'b1d4a7e2-6c3f-4f58-9a1e-2d7c5e8f0a93', showTl: 'b2730cce-d10d-4b52-b920-b77722253528', timesSighted: '445586a9-793c-4c86-8bf3-fb950bd95eb4', timesCaught: '1e069a9d-c62b-4966-9e7a-6e70468333dd'}
   };
   // Shared version: object types, classes and properties live in the shared database. Role: admin, editor or viewer.
   var EV_VIEW = false, EV_MINE = null;
@@ -1675,7 +1675,8 @@ dialog .txt{min-width:0;width:100%}
   // ---- Objects (knowledge items and categories, family, recipes, fish, contacts) live ONLY in the shared database.
   // Nothing of them is kept in the browser; whatever an older version left there is moved up once, then deleted.
   var OB = {last: {}, first: {}, timers: {}, legacy: {}};
-  const OB_NAMES = ['knowledge', 'family', 'recipes', 'fish', 'contacts', 'avatars', 'garage'];
+  // family members are not a list of their own any more: they are Person objects with Family member = yes
+  const OB_NAMES = ['knowledge', 'recipes', 'fish', 'contacts', 'avatars', 'garage'];
   function obGet(name){
     if(name === 'knowledge') return {cats: K.cats, items: K.items, ...(Number.isInteger(K.numSeq) ? {numSeq: K.numSeq} : {})};
     if(name === 'family') return MEM;
@@ -1686,7 +1687,7 @@ dialog .txt{min-width:0;width:100%}
   }
   function obSet(name, d){
     if(name === 'knowledge'){ K.cats = Array.isArray(d && d.cats) ? d.cats : []; K.items = Array.isArray(d && d.items) ? d.items : []; }
-    if(name === 'knowledge'){ K.numSeq = d && Number.isInteger(d.numSeq) ? d.numSeq : undefined; try{ modBaseline(); }catch(err){} }
+    if(name === 'knowledge'){ K.numSeq = d && Number.isInteger(d.numSeq) ? d.numSeq : undefined; try{ modBaseline(); }catch(err){} try{ memFromItems(); }catch(err){} }
     else if(name === 'family') MEM = Array.isArray(d) ? d : [];
     else if(name === 'avatars') AVS = Array.isArray(d) ? d : [];
     else if(name === 'garage') GAR = Array.isArray(d) ? d : [];
@@ -2272,6 +2273,7 @@ dialog .txt{min-width:0;width:100%}
   window.__saveK = () => save();
   function save(){
     assignNums(); try{ stampModified(); }catch(e){}
+    try{ memFromItems(); }catch(e){}
     obPush('knowledge');
   }
 
@@ -2558,6 +2560,9 @@ dialog .txt{min-width:0;width:100%}
   const BDAY_PROP = {id: GID.prop.birthday, name: 'Birthday', type: 'date', clsShow: [GID.cls.person]};
   if(!META.some(f => f.id === GID.prop.relatedTo)) META.push({...REL_PROP});
   if(!META.some(f => f.id === GID.prop.birthday)) META.push({...BDAY_PROP});
+  // family members are Person objects with Family member = yes; these are their household details
+  const FAM_PROPS = [{id: GID.prop.famRole, name: 'Role in household', type: 'text', clsShow: [GID.cls.person]}, {id: GID.prop.famNotes, name: 'Notes', type: 'text', clsShow: [GID.cls.person]}];
+  FAM_PROPS.forEach(fp => { if(!META.some(f => f.id === fp.id)) META.push({...fp}); });
   // the sighted / caught counts of a fish are properties of the Fish class
   if(!META.some(f => f.id === GID.prop.timesSighted)) META.push({id: GID.prop.timesSighted, name: 'Times Sighted', type: 'number', clsShow: [GID.cls.fish]});
   if(!META.some(f => f.id === GID.prop.timesCaught)) META.push({id: GID.prop.timesCaught, name: 'Times Caught', type: 'number', clsShow: [GID.cls.fish]});
@@ -4971,7 +4976,7 @@ dialog .txt{min-width:0;width:100%}
     let q = '', editing = null;
     // every object of class Person is listed: the contacts of this page and the Person objects from Knowledge
     // columns are the properties of class Person; the older fixed contact fields only show while such contacts exist
-    const colProps = () => META.filter(f => f.id !== GID.prop.relatedTo && f.id !== GID.prop.familymember && f.id !== GID.prop.showTl && applies(f, {cls: GID.cls.person}));
+    const colProps = () => META.filter(f => f.id !== GID.prop.relatedTo && f.id !== GID.prop.familymember && f.id !== GID.prop.famRole && f.id !== GID.prop.famNotes && f.id !== GID.prop.showTl && applies(f, {cls: GID.cls.person}));
     // the cake button: a person with a birthday is on the timeline unless the button was switched off (stored as Show on Birthday Timeline = false)
     const tlShown = c => { const v = (c.meta || {})[GID.prop.showTl]; return !!bdayOf(c) && v !== false && v !== 'no'; };
     const CAKE = '<svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16v-7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2z"/><path d="M4 15.5c1.3 1 2.7 1 4 0s2.7-1 4 0 2.7 1 4 0 2.7-1 4 0"/><path d="M8 11V8M12 11V8M16 11V8"/><path d="M8 5.5c.6-.6.6-1.4 0-2-.6.6-.6 1.4 0 2zM12 5.5c.6-.6.6-1.4 0-2-.6.6-.6 1.4 0 2zM16 5.5c.6-.6.6-1.4 0-2-.6.6-.6 1.4 0 2z" fill="currentColor"/></svg>';
@@ -5662,10 +5667,38 @@ dialog .txt{min-width:0;width:100%}
   // ---------- Family members (Settings > Family) ----------
   const MEM_KEY = 'hearthbook-members-v1';
   let MEM = [];
+  // Family members = Person objects with Family member = yes. MEM is built from them (member id = familyId,
+  // so Journey owners and other references keep working); saveMem writes MEM back into those objects.
+  // Role and notes are properties of the Person; colour and health notes are kept on the object (fam).
+  const FAM_OWN = new Set(['id', 'personId', 'name', 'role', 'notes', 'birthday']);
+  const famColor = id => { let h = 0; for(const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return MEM_COLORS[h % MEM_COLORS.length]; };
+  function memFromItems(){
+    const old = new Map(MEM.map(m => [m.id, m]));
+    MEM = K.items.filter(i => i.cls === GID.cls.person && (i.meta || {})[GID.prop.familymember] === true).map(it => {
+      const id = it.familyId || it.id, m = old.get(id) || {id}, meta = it.meta || {};
+      Object.keys(m).forEach(k => { if(k !== 'id') delete m[k]; });
+      Object.assign(m, it.fam || {}, {personId: it.id, name: it.name || '', role: meta[GID.prop.famRole] || '', notes: meta[GID.prop.famNotes] || ''});
+      if(!m.color) m.color = famColor(id);
+      return m;
+    });
+  }
+  function saveMem(){
+    const keep = new Set();
+    MEM.forEach(m => {
+      const it = K.items.find(i => i.id === m.personId); if(!it) return;
+      keep.add(it.id);
+      it.cls = GID.cls.person; it.familyId = m.id; it.meta = it.meta || {};
+      it.meta[GID.prop.familymember] = true;
+      if(m.role !== undefined) it.meta[GID.prop.famRole] = m.role;
+      if(m.notes !== undefined) it.meta[GID.prop.famNotes] = m.notes;
+      const fam = {}; Object.keys(m).forEach(k => { if(!FAM_OWN.has(k) && m[k] !== undefined) fam[k] = m[k]; }); it.fam = fam;
+    });
+    // taken off the family: the Person stays, only Family member is switched off
+    K.items.forEach(i => { if(!keep.has(i.id) && i.meta && i.meta[GID.prop.familymember] === true){ i.meta[GID.prop.familymember] = false; delete i.familyId; } });
+    save();
+  }
   var GAR = [];   // devices and vehicles: {id, kind, name, type, owner, due, notes, t}
   var AVS = [];   // generated portraits: {id, memId, svg, t}
-  try{ const m = JSON.parse(localStorage.getItem(MEM_KEY) || '[]'); if(Array.isArray(m) && m.length) OB.legacy.family = m; }catch(e){}
-  const saveMem = () => { obPush('family'); };
   // Skill rules point at classes by GUID
   P.forEach(p => { if(p.skillCls) p.skillCls = GID.cls[p.skillCls] || p.skillCls; if(p.clsFor) p.clsFor = GID.cls[p.clsFor] || p.clsFor; });
   // Runs once: removes every object (knowledge items, fish species, contacts, recipes, family members) and gives GUIDs to
@@ -5692,6 +5725,7 @@ dialog .txt{min-width:0;width:100%}
   })();
   // a family member points at an existing Person object; the name and birthday come from that person
   const MEM_COLORS = ['#e07a2f', '#3d6e8f', '#33704f', '#b5552b', '#7a4a9a', '#b8892a', '#5d7f8a', '#c0567b', '#4f8f6f', '#a2573f'];
+  try{ memFromItems(); }catch(e){}
   const randColor = () => MEM_COLORS[Math.floor(Math.random() * MEM_COLORS.length)];
   const memPerson = m => m.personId ? K.items.find(i => i.id === m.personId) : null;
   const memTitle = m => ((memPerson(m) || {}).name || m.name || '').trim() || 'New member';
@@ -5780,7 +5814,7 @@ dialog .txt{min-width:0;width:100%}
     // The category is called Persons. An older "Person" category is renamed to it, and if both exist they are merged.
     const old = K.cats.filter(c => /^persons?$/i.test(c.name.trim()));
     let pc = old.find(c => c.name.trim().toLowerCase() === 'persons') || old[0] || K.cats.find(c => /^people$/i.test(c.name.trim()));
-    if(!pc && MEM.some(m => (m.name || '').trim())){ pc = {id: uid(), name: 'Persons', parent: null}; K.cats.push(pc); }
+    if(!pc && MEM.length){ pc = {id: uid(), name: 'Persons', parent: null}; K.cats.push(pc); }
     if(!pc) return;
     if(/^person$/i.test(pc.name.trim())) pc.name = 'Persons';
     old.filter(c => c !== pc).forEach(o => {
@@ -5790,20 +5824,7 @@ dialog .txt{min-width:0;width:100%}
       K.cats = K.cats.filter(c => c !== o);
     });
     saveMeta();
-    // members point at persons; older members that only have a name are linked to (or given) a matching person object
-    MEM.forEach(m => {
-      if(!m.color){ m.color = randColor(); }
-      if(m.personId && K.items.some(i => i.id === m.personId)) return;
-      const nm = (m.name || '').trim(); if(!nm) return;
-      let it = K.items.find(i => i.familyId === m.id) || K.items.find(i => i.cls === GID.cls.person && i.name.trim().toLowerCase() === nm.toLowerCase());
-      if(!it){ it = stampNew({id: guid(), name: nm, category: pc.id, meta: {}}); it.cls = GID.cls.person; if(m.birthday){ it.meta[GID.prop.birthday] = m.birthday; } K.items.push(it); }
-      m.personId = it.id;
-    });
-    const ids = new Set(MEM.map(m => m.id));
-    K.items.forEach(i => { if(i.familyId && !ids.has(i.familyId)){ delete i.familyId; if(i.meta) i.meta[GID.prop.familymember] = false; } });
-    MEM.forEach(m => { const it = K.items.find(i => i.id === m.personId); if(it){ it.familyId = m.id; it.cls = GID.cls.person; it.meta = it.meta || {}; it.meta[GID.prop.familymember] = true; } });
     K.items.forEach(i => { if(i.category === pc.id && !i.cls) i.cls = GID.cls.person; });
-    saveMem();
     save(); render();
   }
   renderMembers();
@@ -6561,7 +6582,7 @@ dialog .txt{min-width:0;width:100%}
       else if(key === 'classes'){ CLASSES = list; ensureClassWf(); saveClasses(); }
       else if(key === 'valuelists'){ VLISTS = list; saveVL(); }
       else if(key === 'workflows'){ WFLOWS = list.length ? list : WFLOWS; saveWF(); if(ensureClassWf()) saveClasses(); }
-      else if(key === 'properties'){ let added = renameShow(list); if(!list.some(f => f.id === GID.prop.relatedTo)){ added = true; list = list.concat([{...REL_PROP}]); } if(!list.some(f => f.id === GID.prop.birthday)){ added = true; list = list.concat([{...BDAY_PROP}]); } META = list;
+      else if(key === 'properties'){ let added = renameShow(list); if(!list.some(f => f.id === GID.prop.relatedTo)){ added = true; list = list.concat([{...REL_PROP}]); } if(!list.some(f => f.id === GID.prop.birthday)){ added = true; list = list.concat([{...BDAY_PROP}]); } FAM_PROPS.forEach(fp => { if(!list.some(f => f.id === fp.id)){ added = true; list = list.concat([{...fp}]); } }); META = list;
         saveMeta(); if(added && SH.role === 'admin' && SH.db) setTimeout(() => dbPush('properties', META), 0); }
     }finally{ SH.applying = false; }
     SH.gotS = SH.gotS || {}; SH.gotS[key] = true; ensureNoteStructure();
@@ -6998,7 +7019,7 @@ dialog .txt{min-width:0;width:100%}
       const name = label(b), txt = (b.textContent || '').trim();
       const clear = /clear|reset/i.test(txt);
       document.getElementById('cfmT').textContent = clear ? 'Clear this?' : 'Remove this?';
-      document.getElementById('cfmP').textContent = name ? `“${name}” will be removed. This can’t be undone.` : (clear ? 'This will clear it. This can’t be undone.' : 'This will be removed. This can’t be undone.');
+      document.getElementById('cfmP').textContent = b.dataset.cfm ? b.dataset.cfm : name ? `“${name}” will be removed. This can’t be undone.` : (clear ? 'This will clear it. This can’t be undone.' : 'This will be removed. This can’t be undone.');
       document.getElementById('cfmOk').textContent = clear ? 'Yes, clear' : 'Yes, remove';
       dlg.showModal(); document.getElementById('cfmNo').focus();
     }, true);

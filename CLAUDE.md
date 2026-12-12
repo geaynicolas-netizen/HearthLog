@@ -52,6 +52,7 @@ See `supabase/phase2.sql` (it replaces the structure and object tables of `schem
 - Every row keeps the app's whole record in `data` (jsonb); main fields are generated columns (`name`, `num`, `title`, `class`, `category`, `created`, `created_by`) for reading in the Table Editor. Never write those columns; write `data`.
 - Structure: `object_types`, `classes`, `properties`, `value_lists`, `workflows`, `nacls`, `db_icons` (one row per entry, `sort` = position in the app's list). Knowledge categories: `categories`.
 - Objects: `objects`, key (`collection`, `grp`, `id`). `collection` is the app list (knowledge, family, avatars, garage, recipes, fish, contacts); `grp` is the profession for fish and contacts. `num` is the ID.
+- Family members are Person objects with **Family member** = yes (in `knowledge`); "Role in household" and "Notes" are properties of Person, the avatar colour is kept on the object (`data.fam`). There is no separate family list any more (`supabase/family.sql` moved the old one; the old `family` rows stay as a safety copy and are not read).
 - `collections`: one row per document that exists, plus values that are not lists (the next object ID, `numSeq`).
 - People: `members` with role `admin`, `editor`, `viewer` or `pending`. The first user to sign in becomes admin.
 - Personal data (Journey, notes, page assets, settings) and each person's own calendar boxes: `docs` (`data/users/<id>/...`, `calendars/<id>`); only the owner reads them.

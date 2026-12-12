@@ -16,6 +16,8 @@ A shared household database and dashboard (object types, classes and properties,
 - **Attached files**: in Supabase Storage, private bucket `files`. A file opens through a link that works for one hour.
 - **Backup**: Settings, Backup, **Export** saves everything to a file on your computer. Keep a copy somewhere safe. Supabase's free plan does not keep automatic backups.
 
+Family members are Person objects with **Family member** ticked: tick it on any contact to show them on Fellowship. Run `supabase/family.sql` once after `phase2.sql` to move members from the old family list.
+
 `phase2.sql` moves the data from `docs` into the tables once; the old `docs` rows stay as a safety copy and the app no longer writes them. Before `phase2.sql` has run, the app keeps using `docs` as in phase 1.
 
 ## Google Calendar
