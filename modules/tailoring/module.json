@@ -1,0 +1,7 @@
+{
+  "key": "tailoring",
+  "name": "Tailoring",
+  "focus": "Cloth and leather",
+  "system": false,
+  "match": "^tailoring"
+}

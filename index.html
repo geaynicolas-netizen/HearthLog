@@ -18,7 +18,7 @@
 (async () => {
   const CODE = ['js/core', 'js/tabs', 'js/look', 'js/structure', 'js/knowledge', 'js/mdc', 'js/database', 'js/calendar', 'js/modules', 'js/professions',
     'modules/documentation/module', 'js/settings-menu', 'modules/vehicles/module', 'modules/cooking/module', 'modules/banking/module',
-    'modules/fishing/module', 'modules/contacts/module', 'modules/school/module', 'modules/health/module', 'js/profession-page',
+    'modules/fishing/module', 'modules/contacts/module', 'modules/school/module', 'modules/health/module', 'modules/housing/module', 'modules/tailoring/module', 'js/profession-page',
     'js/profession-settings', 'js/fellowship', 'js/this-week', 'js/journey', 'js/stats', 'js/page-assets', 'js/calendar-boxes', 'js/sharing', 'js/shopping', 'js/start'];
   const MODS = CODE.filter(c => c.startsWith('modules/')).map(c => c.replace(/\/module$/, ''));
   const get = p => fetch(p, {cache: 'no-cache'}).then(r => { if(!r.ok) throw new Error(p + ' (' + r.status + ')'); return r.text(); });

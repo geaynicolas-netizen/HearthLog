@@ -1,0 +1,7 @@
+{
+  "key": "housing",
+  "name": "Housing",
+  "focus": "Home and household",
+  "system": false,
+  "match": "^housing"
+}
