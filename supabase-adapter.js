@@ -576,6 +576,15 @@
     async signOut(){ const {sb} = await start(); await sb.auth.signOut(); },
     // the household (null before households.sql has run): {id, name, code, modules, systemAdmin}
     async household(){ await start(); return window.HEARTHLOG_HOUSEHOLD || null; },
+    // household admins: turn a module on (true) or off for the whole household (supabase/household-modules.sql)
+    async setModule(key, on){
+      const {sb} = await start(); const h = window.HEARTHLOG_HOUSEHOLD; if(!h || !HH) throw new Error('No household.');
+      const {error} = on ? await sb.from('household_modules').upsert({household_id: HH, module: key}, {onConflict: 'household_id,module', ignoreDuplicates: true})
+                         : await sb.from('household_modules').delete().eq('household_id', HH).eq('module', key);
+      if(error) throw new Error(/row-level security|permission/i.test(error.message || '') ? 'Run supabase/household-modules.sql in the SQL Editor first, so household admins may change modules.' : (error.hint || error.message));
+      const set = new Set(h.modules || []); if(on) set.add(key); else set.delete(key); h.modules = [...set];
+      return h.modules;
+    },
     async newJoinCode(){
       const {sb} = await start(); const {data, error} = await sb.rpc('new_join_code'); if(error) throw new Error(error.hint || error.message);
       if(window.HEARTHLOG_HOUSEHOLD) window.HEARTHLOG_HOUSEHOLD.code = data; return data;

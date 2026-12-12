@@ -199,6 +199,7 @@
     document.body.classList.toggle('admin-ok', SH.role === 'admin');
     if(SH.role !== 'admin'){ const cur = document.querySelector('.cat[aria-pressed="true"]'); if(cur && cur.classList.contains('cat-admin')) showCat('character'); }
     sharedPaintAccess();
+    try{ paintProfSettings(); }catch(e){}   // admins get the household switches
   }
   async function loadRoles(){
     if(!SH.db || !SH.people) return;
