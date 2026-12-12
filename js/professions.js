@@ -1,24 +1,15 @@
 // Hearthlog: professions: required ones, skill points, content icons, cards.
 // Part of one program: index.html loads every js/ file in order and runs them together, so they share their names.
-  // Contacts and Documentation are required: every profile has them, they are created when missing and cannot be removed
-  const REQ_PROFS = [{re: /^contacts?$/i, name: 'Contacts', focus: 'People and birthdays', cls: () => GID.cls.person}, {re: /^documentation$/i, name: 'Documentation', focus: 'Documents and Reports', cls: () => (CLASSES.find(k => /^documents?$/i.test(k.name)) || {}).id}];
-  function ensureRequiredProfs(){
-    let ch = false;
-    REQ_PROFS.forEach(r => {
-      let q = P.find(x => r.re.test((x.name || '').trim()));
-      if(!q){ q = {id: uid(), name: r.name, skill: 0, cap: 300, focus: r.focus, main: false}; const c = r.cls(); if(c){ q.skillCls = c; q.clsFor = c; q.clsXp = 0; } P.push(q); ch = true; }
-      if(!q.required){ q.required = true; ch = true; }
-    });
-    return ch;
-  }
+  // System modules (Contacts, Documentation) are in every profile; see js/modules.js
+  syncModules();
   // a School page for homework exists in every profile
   // (added once; after that a deleted School page stays deleted)
-  try{ if(!localStorage.getItem('hearthbook-school-added-v1')){ if(!P.some(x => /school|homework/i.test(x.name || ''))) P.push({id: uid(), name: 'School', skill: 0, cap: 300, focus: 'Homework and routines', main: false}); localStorage.setItem('hearthbook-school-added-v1', '1'); } }catch(e){}
-  ensureRequiredProfs(); persistP();
+  try{ if(!localStorage.getItem('hearthbook-school-added-v1')){ if(!profOfModule('school') && moduleInfo('school')) P.push({id: uid(), name: 'School', skill: 0, cap: 300, focus: 'Homework and routines', main: false, module: 'school'}); localStorage.setItem('hearthbook-school-added-v1', '1'); } }catch(e){}
+  persistP();
   profsRef = () => P;
-  // professions map to a class: Bard's Song to Person, Cooking to Recipe, Fishing to Fish (set once, when no class is chosen yet)
+  // a profession counts the objects of its module's class (module.json "class"; set once, when no class is chosen yet)
   // the skill points already earned under the old rules are kept as the starting count
-  P.forEach(p => { if(p.skillCls || p.main) return; let c = null; if(/bard/i.test(p.name)) c = GID.cls.person; else if(/^cook/i.test((p.name || '').trim())) c = GID.cls.recipe; else if(/fish/i.test(p.name)) c = GID.cls.fish;
+  P.forEach(p => { if(p.skillCls || p.main) return; const c = modCls(moduleOf(p));
     if(c){ p.skillCls = c; p.clsFor = c; p.clsXp = c === GID.cls.person ? (p.contactXp || 0) : c === GID.cls.recipe ? (p.recipeXp || 0) : objectsOfClass(c).length; } });
   render();
   paintClasses();
@@ -233,7 +224,7 @@
     return `<article class="prof ${sec ? 'prof-sec' : 'prof-main'}${detail ? '' : ' prof-click'}" style="--c:${color}${detail ? '' : ';--rot:' + tilt(p.id) + 'deg'}"${detail ? '' : ` data-prof-open="${p.id}"`}>
       <header class="prof-head">
         <div class="prof-icon" aria-hidden="true">${profSvg(p)}</div>
-        <div class="prof-title"><h3>${esc(p.name)}</h3><p class="muted small">${esc(p.focus || '')}</p></div>
+        <div class="prof-title"><h3>${esc(p.name)}</h3><p class="muted small">${esc(p.focus || '')}</p>${(moduleOf(p) || {}).system ? '<span class="mod-sys" title="A System module: the app needs it, so it cannot be removed">System module</span>' : ''}</div>
       </header>
     </article>`;
   }

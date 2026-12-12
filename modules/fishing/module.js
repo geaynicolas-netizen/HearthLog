@@ -1,5 +1,5 @@
-// Hearthlog: Fishing profession: species, sightings and catches.
-// Part of one program: index.html loads every js/ file in order and runs them together, so they share their names.
+// Hearthlog module: Fishing. What it is: module.json in this folder.
+// Part of one program: index.html loads every file in order and runs them together, so they share their names.
   // Fishing: one item per fish species, with how many times it was sighted and caught.
   // General info for the fish cards. The list is a curated set of common Finnish species, not an official ranking.
   const FISH_INFO = [
@@ -103,3 +103,4 @@
     };
     paint();
   }
+  registerModule('fishing', {mount: (host, p) => { host.innerHTML = '<section class="fs-wrap" id="profFish" aria-label="Fish"></section>'; mountFish(host.firstChild, p); }});

@@ -12,17 +12,23 @@
 </head>
 <body>
 <script>
-// Hearthlog is split into files: css/app.css (styling), html/pages.html (page layout) and js/*.js (code).
+// Hearthlog is split into files: css/app.css (styling), html/pages.html (page layout), js/*.js (the base app) and
+// modules/<key>/ (one folder per module, that is per profession page: module.json says what it is, module.js draws it).
 // They are fetched fresh (no stale copies after an update) and started as one program, in this order.
 (async () => {
-  const CODE = ['core', 'tabs', 'look', 'structure', 'knowledge', 'mdc', 'database', 'calendar', 'professions', 'documentation', 'settings-menu', 'pokedex', 'vehicles', 'cooking', 'fishing', 'contacts', 'school', 'profession-settings', 'fellowship', 'this-week', 'journey', 'stats', 'page-assets', 'calendar-boxes', 'sharing', 'shopping', 'start'];
+  const CODE = ['js/core', 'js/tabs', 'js/look', 'js/structure', 'js/knowledge', 'js/mdc', 'js/database', 'js/calendar', 'js/modules', 'js/professions',
+    'modules/documentation/module', 'js/settings-menu', 'modules/vehicles/module', 'modules/cooking/module', 'modules/banking/module',
+    'modules/fishing/module', 'modules/contacts/module', 'modules/school/module', 'modules/health/module', 'js/profession-page',
+    'js/profession-settings', 'js/fellowship', 'js/this-week', 'js/journey', 'js/stats', 'js/page-assets', 'js/calendar-boxes', 'js/sharing', 'js/shopping', 'js/start'];
+  const MODS = CODE.filter(c => c.startsWith('modules/')).map(c => c.replace(/\/module$/, ''));
   const get = p => fetch(p, {cache: 'no-cache'}).then(r => { if(!r.ok) throw new Error(p + ' (' + r.status + ')'); return r.text(); });
   try{
-    const [css, html, ...js] = await Promise.all([get('css/app.css'), get('html/pages.html'), ...CODE.map(n => get('js/' + n + '.js'))]);
+    const [css, html, info, js] = await Promise.all([get('css/app.css'), get('html/pages.html'),
+      Promise.all(MODS.map(m => get(m + '/module.json').then(JSON.parse))), Promise.all(CODE.map(c => get(c + '.js')))]);
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     document.body.insertAdjacentHTML('afterbegin', html);
     const s = document.createElement('script');
-    s.textContent = '(() => {\n' + js.map((t, i) => '// ===== js/' + CODE[i] + '.js =====\n' + t).join('\n') + '\n})();\n//# sourceURL=hearthlog.js';
+    s.textContent = '(() => {\n  const MODULE_INFO = ' + JSON.stringify(info) + ';\n' + js.map((t, i) => '// ===== ' + CODE[i] + '.js =====\n' + t).join('\n') + '\n})();\n//# sourceURL=hearthlog.js';
     document.body.appendChild(s);
   }catch(e){
     console.error(e);

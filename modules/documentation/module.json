@@ -1,0 +1,8 @@
+{
+  "key": "documentation",
+  "name": "Documentation",
+  "focus": "Documents and Reports",
+  "system": true,
+  "class": "document",
+  "match": "^documentation$"
+}

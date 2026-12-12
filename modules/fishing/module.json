@@ -1,0 +1,8 @@
+{
+  "key": "fishing",
+  "name": "Fishing",
+  "focus": "Fish species, sightings and catches",
+  "system": false,
+  "class": "fish",
+  "match": "fish"
+}

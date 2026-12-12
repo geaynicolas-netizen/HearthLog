@@ -137,6 +137,13 @@
     pSkill.value = p ? p.skill : 0;
     pCap.value = p ? p.cap : 300;
     pFocus.value = p ? (p.focus || '') : '';
+    { // the module is the page this profession shows; each module can be used by one profession, System modules cannot be changed
+      const sel = document.getElementById('pMod'), cur = p ? (p.module || '') : '', sys = !!(moduleOf(p) || {}).system;
+      const free = MODULE_INFO.filter(m => m.key === cur || (!m.system && !profOfModule(m.key)));
+      sel.innerHTML = '<option value="">None (a plain page)</option>' + free.map(m => `<option value="${esc(m.key)}">${esc(m.name)}${m.system ? ' (System module)' : ''}</option>`).join('');
+      sel.value = cur; sel.disabled = sys;
+      document.getElementById('pModHint').textContent = sys ? 'A System module: the app needs it, so it cannot be changed.' : 'The page this profession shows.';
+    }
     document.getElementById('pBasis').innerHTML = CLASSES.map(k => `<option value="${esc(k.id)}">${esc(k.name)}</option>`).join('');
     document.getElementById('pBasis').value = p && classById(p.skillCls) ? p.skillCls : (CLASSES[0] || {}).id || '';
     document.getElementById('pBgWrap').hidden = !(p ? !p.main : pWhere === 'secondary');
@@ -144,7 +151,7 @@
     paintPBg();
     pIconSel = p ? (p.icon || iconKey(p.name)) : 'other';
     paintPIcons();
-    const pd = document.getElementById('pDelete'), pm = document.getElementById('pDelMsg'); pd.hidden = !p; pd.textContent = 'Delete profession'; pd.dataset.armed = ''; pd.disabled = !!(p && p.required); pd.title = p && p.required ? 'Contacts and Documentation are required and cannot be deleted' : ''; pm.hidden = true;
+    const pd = document.getElementById('pDelete'), pm = document.getElementById('pDelMsg'); pd.hidden = !p; pd.textContent = 'Delete profession'; pd.dataset.armed = ''; pd.disabled = !!(p && p.required); pd.title = p && p.required ? 'A System module: the app needs it, so it cannot be deleted' : ''; pm.hidden = true;
     pDlg.showModal();
     pName.focus();
   }
@@ -181,6 +188,14 @@
     saveP(); pDlg.close();
     try{ paintProfDetail(); }catch(e){} try{ renderProf(); }catch(e){} try{ paintClasses(); paintDb(); }catch(e){}
   });
+  // a profession's module, and the class it counts when it has none yet
+  function setProfModule(p, key){
+    const m = moduleInfo(key);
+    if(!m || m.system || (profOfModule(key) && profOfModule(key) !== p)){ delete p.module; return; }
+    p.module = key;
+    const c = modCls(m); if(c && !p.skillCls){ p.skillCls = c; p.clsFor = c; p.clsXp = objectsOfClass(c).length; }
+  }
+  document.getElementById('pMod').addEventListener('change', e => { const m = moduleInfo(e.target.value); if(m && !pName.value.trim()){ pName.value = m.name; if(!pFocus.value.trim()) pFocus.value = m.focus || ''; } });
   pForm.addEventListener('submit', e => {
     e.preventDefault();
     const name = pName.value.trim();
@@ -193,9 +208,11 @@
     if(pEditId){
       target = P.find(x => x.id === pEditId);
       if(target) Object.assign(target, {name, skill, cap, focus, icon: pIconSel});
+      if(target && !(moduleOf(target) || {}).system) setProfModule(target, document.getElementById('pMod').value);
       if(target && !target.main) target.bg = {...pBgDraft};
     }else{
       target = {id: uid(), name, skill, cap, focus, icon: pIconSel};
+      setProfModule(target, document.getElementById('pMod').value);
       if(!target.main) target.bg = {...pBgDraft};
       P.push(target);
     }
@@ -219,7 +236,7 @@
     const pri = document.getElementById('profPrimary'), sec = document.getElementById('profSecondary');
     if(!pri || !sec) return;
     const cur = null;
-    const row = (p, isPri) => `<div class="row"><div><div class="row-label">${esc(p.name)}</div><div class="row-hint">${esc(p.focus || '')}</div></div><div class="row-end">${isPri ? '<span class="muted small">Primary</span>' : ''}${p.required ? '<span class="prof-lock" role="img" aria-label="Required" title="Required profession: it comes with every profile and cannot be removed"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="#fff"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="15.5" r="1.4" fill="#b9c4be"/></svg></span>' : ''}<span class="set-icon" aria-hidden="true">${profSvg(p)}</span><button class="nb edit-btn" type="button" data-edit-prof="${p.id}" aria-label="Edit ${esc(p.name)}" title="Edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button></div></div>`;
+    const row = (p, isPri) => `<div class="row"><div><div class="row-label">${esc(p.name)}</div><div class="row-hint">${esc(p.focus || '')}</div></div><div class="row-end">${isPri ? '<span class="muted small">Primary</span>' : ''}${p.required ? '<span class="mod-sys">System module</span><span class="prof-lock" role="img" aria-label="System module" title="A System module: the app needs it, so it comes with every profile and cannot be removed"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="#fff"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="15.5" r="1.4" fill="#b9c4be"/></svg></span>' : ''}<span class="set-icon" aria-hidden="true">${profSvg(p)}</span><button class="nb edit-btn" type="button" data-edit-prof="${p.id}" aria-label="Edit ${esc(p.name)}" title="Edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button></div></div>`;
     pri.innerHTML = cur ? row(cur, true) : '<p class="row-hint">No professions yet.</p>';
     // required professions come first, the rest keep their order
     const others = P.filter(p => !cur || p.id !== cur.id).map((p, i) => [p, i]).sort((a, b) => (b[0].required ? 1 : 0) - (a[0].required ? 1 : 0) || a[1] - b[1]).map(x => x[0]);

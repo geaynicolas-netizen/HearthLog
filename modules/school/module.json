@@ -1,0 +1,7 @@
+{
+  "key": "school",
+  "name": "School",
+  "focus": "Homework and routines",
+  "system": false,
+  "match": "school|homework"
+}

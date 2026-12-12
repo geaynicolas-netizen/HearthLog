@@ -201,7 +201,7 @@
       (pr.fish || []).forEach(f => { if(f.cls === id) out.push({name: f.name, id: f.id, src: pr.id}); });
       (pr.contacts || []).forEach(c => { if(c.cls === id) out.push({name: c.name, id: c.id, src: pr.id}); });
     });
-    if(id === GID.cls.recipe){ const ck = profsRef().find(pr => /^cook/i.test((pr.name || '').trim())); recipesRef().filter(r => r.cls === GID.cls.recipe).forEach(r => out.push({name: r.name, id: r.id, src: ck && ck.id})); }
+    if(id === GID.cls.recipe){ const ck = profsRef().find(pr => pr.module === 'cooking'); recipesRef().filter(r => r.cls === GID.cls.recipe).forEach(r => out.push({name: r.name, id: r.id, src: ck && ck.id})); }
     return out;
   }
   function objectsIn(c){

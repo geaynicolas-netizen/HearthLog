@@ -1,5 +1,5 @@
-// Hearthlog: Documentation profession.
-// Part of one program: index.html loads every js/ file in order and runs them together, so they share their names.
+// Hearthlog module: Documentation. What it is: module.json in this folder.
+// Part of one program: index.html loads every file in order and runs them together, so they share their names.
   // ---------- Documentation profession: all items of class Document ----------
   // every object whose class belongs to the Document object type is listed; the search box filters the list
   let dcQ = '';
@@ -40,3 +40,4 @@
     }
     stampNew(it); it._new = {cat: newCat}; openItem(it.id, it);
   });
+  registerModule('documentation', {mount: host => { host.innerHTML = '<section class="dc-wrap" id="profDocs" aria-label="Documents"></section>'; paintDocs(); }});

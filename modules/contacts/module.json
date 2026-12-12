@@ -1,0 +1,8 @@
+{
+  "key": "contacts",
+  "name": "Contacts",
+  "focus": "People and birthdays",
+  "system": true,
+  "class": "person",
+  "match": "^contacts?$|bard"
+}

@@ -1,5 +1,5 @@
-// Hearthlog: Vehicles profession: devices and vehicles.
-// Part of one program: index.html loads every js/ file in order and runs them together, so they share their names.
+// Hearthlog module: Vehicles. What it is: module.json in this folder.
+// Part of one program: index.html loads every file in order and runs them together, so they share their names.
   // ---------- Vehicles profession: devices and vehicles ----------
   const saveGar = () => obPush('garage');
   let grKind = 'vehicle', grEdit = null;
@@ -46,3 +46,4 @@
     const b = e.target.closest('[data-top-prof]'); if(!b) return;
     document.querySelector('[data-tab="professions"]').click(); profOpenId = b.dataset.topProf; renderProf(); window.scrollTo(0, 0);
   });
+  registerModule('vehicles', {mount: host => { host.innerHTML = '<section class="gr-wrap" id="profGarage" aria-label="Vehicles and devices"></section>'; paintGarage(); }});

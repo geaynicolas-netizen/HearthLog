@@ -1,0 +1,7 @@
+{
+  "key": "vehicles",
+  "name": "Vehicles",
+  "focus": "Devices and vehicles",
+  "system": false,
+  "match": "vehicle|engineer|device|garage"
+}

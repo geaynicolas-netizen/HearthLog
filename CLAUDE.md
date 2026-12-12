@@ -1,6 +1,6 @@
 # Hearthlog
 
-Hearthlog is a shared household database and dashboard for one family (2 adults, 2 kids). It is built like a small M-Files: everything is an object with a class, and the class decides which properties the object has. Each family member uses it on their own phone and computer, signed in with their own profile (own account). A shared household tablet is only an idea for now: if one is added, it would get a "Household" account of its own (and maybe later a quick "who's using it" switch with a PIN).
+Hearthlog is a shared household database and dashboard, built for one family (2 adults, 2 kids) first. It is meant to serve **several households** later (each with its own data, kept apart by the database), possibly public, with households paying per module. It is built like a small M-Files: everything is an object with a class, and the class decides which properties the object has. Each family member uses it on their own phone and computer, signed in with their own profile (own account). A shared household tablet is only an idea for now: if one is added, it would get a "Household" account of its own (and maybe later a quick "who's using it" switch with a PIN).
 
 It started as a single-file claude.ai artifact (plain HTML/CSS/JS, no framework). It now runs on **Supabase (Postgres)**, hosted on **GitHub Pages** from this repo, and is split into several files (see "Files" below). The claude.ai artifact is frozen: it cannot run the split files and is no longer updated.
 
@@ -10,6 +10,7 @@ It started as a single-file claude.ai artifact (plain HTML/CSS/JS, no framework)
 - `css/app.css`: all styling. (A few small style additions still live in the code, next to what they style.)
 - `html/pages.html`: the page layout: menu, pages, dialogs.
 - `js/*.js`: the code, one file per area (`core`, `structure`, `mdc`, `knowledge`, `calendar`, `fellowship`, `journey`, `sharing`, one per profession ...). They are **one program**: `index.html` joins them in the order of its `CODE` list and runs them together, so they share all names, exactly as when they were one file. Keep that order; a new file must be added to `CODE`. In the browser's developer tools the code shows as `hearthlog.js`, with a `// ===== js/<file>.js =====` line where each file starts.
+- `modules/<key>/`: one folder per module. `module.json` says what it is: `key`, `name`, `focus`, `system`, `class` (the class whose objects count as skill: person, recipe, fish, document) and `match` (old profession names it stands for, used once for professions saved before modules existed). `module.js` draws the page and calls `registerModule(key, {mount(host, profession)})`. A profession stores its module in `module`; `js/modules.js` holds the register. A new module is a new folder plus its line in `CODE` in `index.html`. For now modules still use the base app's shared names; the next step is a small fixed set of functions they may use, so they can be added or removed without touching anything else.
 - Test locally through a small web server (for example `python3 -m http.server`), not by opening the file: the parts are fetched.
 
 ## Terms (use them exactly)
@@ -18,7 +19,8 @@ It started as a single-file claude.ai artifact (plain HTML/CSS/JS, no framework)
 - **OT**: object type. Every class belongs to exactly one OT.
 - **Class**: decides which properties an object has. Every class has an OT and a workflow.
 - **Property**: a field. It shows on an mdc **only** if it is linked to the object's class (`class_properties`). An unlinked property never appears.
-- **Module**: a profession (Cooking, Fishing, Documentation, School, Contacts ...). A class can belong to a module.
+- **Module**: one profession page (Cooking, Fishing, School, Contacts, Documentation ...). **A profession = a module.** Each module lives in its own folder `modules/<key>/` and must stay self-contained: the base app never refers to a module by name. A class can belong to a module. The aim is that households can later buy modules one by one.
+- **System module**: a module the base app needs (Contacts, Documentation). It is in every profile, is tagged "System module", shows a small white lock, and cannot be removed or changed to another module.
 - **Professions**: just "professions". There is no primary or secondary profession.
 - **ID**: the 5-digit running number of an object, shown as `00001`. OTs, classes and properties have their own running IDs (1, 2, 3 ...). IDs are never reused.
 - **GUID**: always the 8-4-4-4-12 form. The GUID is internal; show the ID to people, and the GUID only in a tooltip or in system properties.
@@ -32,7 +34,7 @@ It started as a single-file claude.ai artifact (plain HTML/CSS/JS, no framework)
 - No one-time migrations that rely on browser flags to decide what to delete or reset. They re-ran on other devices and destroyed data.
 - No sample or example data anywhere: no sample events, recipes, fish, professions or contacts.
 - Built-ins cannot be removed: the Document OT and class, Note, Shopping list, Task OT with Periodic Task and To-Do, and the properties the app needs (Interval, Done, Items, Due date, Birthday ...). Remove buttons for them are disabled with a tooltip saying why.
-- Required professions: **Contacts** and **Documentation** exist in every household, are listed first, show a small white lock, and cannot be deleted.
+- System modules (**Contacts**, **Documentation**) exist in every profile, are listed first, and cannot be deleted. Which modules are System modules is set in their `module.json` (`"system": true`).
 - System properties on every object: Title, Date created, Date modified, GUID, ID, Created by. There is no Status property and no Owner property ("Created by" is the owner).
 
 ## Design
@@ -72,7 +74,7 @@ See `supabase/phase2.sql` (it replaces the structure and object tables of `schem
 - **Journey**: Daily/Weekly/Monthly/Yearly entries (stored as Periodic Task objects with an Interval), To-Do entries (To-Do objects with Due date and Done), notes (Note class) and shopping lists (Shopping list class, Items checklist).
 - **Calendar**: Google Calendar month/week/day view; side boxes for upcoming events, birthdays (next 5, contacts with the birthday toggle on, no duplicates) and sports events.
 - **Knowledge**: category tree of objects. To-Do and Periodic Task objects are not shown here.
-- **Professions**: one page per profession (Cooking, Fishing, Engineering, Documentation, Contacts, School, Pokédex ...).
+- **Professions**: one page per profession, each showing its module (Cooking, Fishing, Vehicles, Banking, Health, Documentation, Contacts, School ...).
 - **Settings**: Household, Units, Professions, Page Assets, Database (Structure, Classes, Properties, Value lists, Workflows, Modules, NACLs, All objects), Backup, Access.
 
 ## Working here

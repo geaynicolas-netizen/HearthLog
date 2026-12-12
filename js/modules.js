@@ -1,0 +1,33 @@
+// Hearthlog: modules. A module is one profession page (Cooking, School, Contacts ...); a profession = a module.
+// Part of one program: index.html loads every file in order and runs them together, so they share their names.
+  // Each module lives in its own folder, modules/<key>/:
+  //   module.json  what it is: key, name, focus, system, the class it counts ("class") and, for professions saved before
+  //                modules existed, the old profession names it stands for ("match")
+  //   module.js    its page: it calls registerModule(key, {mount(host, profession)}) and draws itself into host
+  // index.html reads every module.json into MODULE_INFO before the code starts.
+  // System modules (Contacts, Documentation) are needed by the base app: every profile has them and they cannot be removed.
+  const MOD_PARTS = {};
+  function registerModule(key, parts){ MOD_PARTS[key] = parts || {}; }
+  const moduleInfo = key => MODULE_INFO.find(m => m.key === key) || null;
+  const moduleOf = p => p && p.module ? moduleInfo(p.module) : null;
+  const MOD_CLS = {person: () => GID.cls.person, recipe: () => GID.cls.recipe, fish: () => GID.cls.fish, document: () => (CLASSES.find(k => /^documents?$/i.test(k.name)) || {}).id};
+  const modCls = m => m && m.class && MOD_CLS[m.class] ? MOD_CLS[m.class]() : null;
+  const profOfModule = key => P.find(p => p.module === key) || null;
+  let profOpenId = null;
+  // Gives older professions their module (from their name, only when they have none), adds missing System modules
+  // and marks them required. Returns true when something changed.
+  function syncModules(){
+    let ch = false;
+    P.forEach(p => {
+      if(p.module) return;
+      const m = MODULE_INFO.find(x => x.match && new RegExp(x.match, 'i').test((p.name || '').trim()));
+      if(m && !profOfModule(m.key)){ p.module = m.key; ch = true; }
+    });
+    MODULE_INFO.filter(m => m.system).sort((a, b) => a.name.localeCompare(b.name)).forEach(m => {
+      let q = profOfModule(m.key);
+      if(!q){ q = {id: uid(), name: m.name, skill: 0, cap: 300, focus: m.focus || '', main: false, module: m.key}; const c = modCls(m); if(c){ q.skillCls = c; q.clsFor = c; q.clsXp = 0; } P.push(q); ch = true; }
+      if(!q.required){ q.required = true; ch = true; }
+    });
+    P.forEach(p => { if(p.required && !(moduleOf(p) || {}).system){ delete p.required; ch = true; } });
+    return ch;
+  }

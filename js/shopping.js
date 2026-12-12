@@ -35,7 +35,7 @@
     document.head.appendChild(st);
     const root = () => document.getElementById('jrShop'), cur = () => LISTS.find(l => l.id === openId);
     // button to the Weekly plan in Cooking: the Cooking profession's icon and an arrow
-    const weekBtn = () => { const ck = P.find(x => /^cook/i.test((x.name || '').trim())); return ck ? `<button class="nb js-ibtn" type="button" id="jsWeek" aria-label="Weekly plan in Cooking" title="Weekly plan in Cooking"><span class="js-ic">${profSvg(ck)}</span><svg class="js-arr" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>` : ''; };
+    const weekBtn = () => { const ck = profOfModule('cooking'); return ck ? `<button class="nb js-ibtn" type="button" id="jsWeek" aria-label="Weekly plan in Cooking" title="Weekly plan in Cooking"><span class="js-ic">${profSvg(ck)}</span><svg class="js-arr" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>` : ''; };
     function paint(){
       load();
       const box = root(), l = cur();
@@ -62,7 +62,7 @@
     // link to the Weekly plan in the Cooking profession
     root().addEventListener('click', e => {
       if(!e.target.closest('#jsWeek')) return;
-      const c = P.find(x => /^cook/i.test((x.name || '').trim())); if(!c) return;
+      const c = profOfModule('cooking'); if(!c) return;
       KV.tab = 'week'; KV.msg = '';
       document.querySelector('[data-tab="professions"]').click(); profOpenId = c.id; renderProf(); window.scrollTo(0, 0);
     });

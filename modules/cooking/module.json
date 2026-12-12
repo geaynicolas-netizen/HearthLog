@@ -1,0 +1,8 @@
+{
+  "key": "cooking",
+  "name": "Cooking",
+  "focus": "Recipes and the week's meals",
+  "system": false,
+  "class": "recipe",
+  "match": "^cook"
+}

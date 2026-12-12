@@ -1,0 +1,7 @@
+{
+  "key": "banking",
+  "name": "Banking",
+  "focus": "Subscriptions, bills and loans",
+  "system": false,
+  "match": "^bank"
+}

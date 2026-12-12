@@ -1,5 +1,5 @@
-// Hearthlog: Contacts profession: contact album and table.
-// Part of one program: index.html loads every js/ file in order and runs them together, so they share their names.
+// Hearthlog module: Contacts. What it is: module.json in this folder.
+// Part of one program: index.html loads every file in order and runs them together, so they share their names.
   // Bard's page doubles as a contact album: a table of people with the main details.
   const CT_COLS = [['name', 'Name'], ['relation', 'Relationship'], ['phone', 'Phone'], ['email', 'Email'], ['birthday', 'Birthday'], ['address', 'Address']];
   // each fish row gets its own pastel colour (random per fish, but the same every time)
@@ -130,3 +130,4 @@
     };
     paint();
   }
+  registerModule('contacts', {mount: (host, p) => { host.innerHTML = '<section class="ct-wrap" id="profContacts" aria-label="Contacts"></section>'; mountContacts(host.firstChild, p); }});
