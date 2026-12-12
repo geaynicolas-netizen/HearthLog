@@ -9,6 +9,8 @@
   // System modules (Contacts, Documentation) are needed by the base app: every profile has them and they cannot be removed.
   const MOD_PARTS = {};
   function registerModule(key, parts){ MOD_PARTS[key] = parts || {}; }
+  // a module that keeps its own data in the database: DB_HOOKS.push((db, user) => ...) runs once the database is ready
+  const DB_HOOKS = [];
   const moduleInfo = key => MODULE_INFO.find(m => m.key === key) || null;
   const moduleOf = p => p && p.module ? moduleInfo(p.module) : null;
   // the modules this household may use (System modules always; window.HEARTHLOG_HOUSEHOLD is set at sign-in,

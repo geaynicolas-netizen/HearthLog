@@ -321,7 +321,8 @@
   const TABLE_STRUCT = Object.fromEntries(Object.entries(STRUCT_TABLE).map(([k, t]) => [t, k]));
   const OBJ_LIST = ['family', 'avatars', 'garage', 'recipes'], OBJ_GROUPED = ['fish', 'contacts'];
   // structure/look: the shared look (icons and colours), kept only as the collection row's extra
-  const EXTRA_ONLY = ['structure/look', 'structure/modules'];
+  // (objects/kitchen: the household's week plans and shopping ticks, from the Cooking module)
+  const EXTRA_ONLY = ['structure/look', 'structure/modules', 'objects/kitchen'];
   function p2Kind(path){
     if(EXTRA_ONLY.includes(path)) return 'extra';
     if(path.startsWith('structure/')) return STRUCT_TABLE[path.slice(10)] ? 'struct' : null;
@@ -383,7 +384,7 @@
     const g = {}; [...st.parts.rows.entries()].sort((a, b) => a[1].sort - b[1].sort).forEach(([key, r]) => { (g[key.split('\u0001')[0]] = g[key.split('\u0001')[0]] || []).push(r.data); });
     return g;
   }
-  const p2Value = (path, st) => p2Kind(path) === 'extra' ? {...p2Shape(path, st)} : p2Kind(path) === 'struct' ? {list: p2Shape(path, st), t: Date.now()} : {v: JSON.stringify(p2Shape(path, st)), t: Date.now()};
+  const p2Value = (path, st) => p2Kind(path) === 'extra' ? JSON.parse(JSON.stringify(p2Shape(path, st))) : p2Kind(path) === 'struct' ? {list: p2Shape(path, st), t: Date.now()} : {v: JSON.stringify(p2Shape(path, st)), t: Date.now()};
   // the app's document -> {part: [[key, grp, id, data], ...]} and extra
   function p2Split(path, value){
     const k = p2Kind(path), ent = (arr, grp) => (Array.isArray(arr) ? arr : []).filter(x => x && x.id != null).map(x => [(grp || '') + '\u0001' + x.id, grp || '', String(x.id), x]);
@@ -549,7 +550,7 @@
     };
   }
   // what structure mode may read and write: the structure and the shared look
-  function isShared(path){ const k = p2Kind(path); return k === 'struct' || k === 'extra'; }
+  function isShared(path){ const k = p2Kind(path); return k === 'struct' || (k === 'extra' && path.startsWith('structure/')); }
   const db = {doc: docRef, collection: c => ({doc: d => docRef(c + '/' + d)})};
 
   // ---------- the signed-in person ----------

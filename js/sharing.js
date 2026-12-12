@@ -278,6 +278,7 @@
     personalSync(user, db);
     lookListen(db); modsListen(db);
     obListen(db);
+    DB_HOOKS.forEach(h => { try{ h(db, user); }catch(e){} });
     (async () => { try{ const id = user ? await user.id() : null; if(!id) return; SH.myId = id; db.doc('roles/' + id).onSnapshot(sn => { SH.assigned = snapRole(sn); SH.roles[id] = SH.assigned; applyRole(); }); }catch(e){} })();
     ['objtypes', 'classes', 'properties', 'valuelists', 'workflows', 'nacls', 'dbicons'].forEach(key => {
       let first = true;

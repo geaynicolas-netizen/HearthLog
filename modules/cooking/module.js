@@ -6,8 +6,9 @@
   const KT_DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
   const KT_MEALS = [['lunch','Lunch'],['dinner','Dinner']];
   // Recipes are objects of class Recipe, kept with all other objects. Their fields are properties of the Recipe class
-  // (made here once the shared structure has loaded; they cannot be removed). This browser keeps only which recipes
-  // are saved as favourites, the week plans and the ticked shopping items.
+  // (made here once the shared structure has loaded; they cannot be removed). The week plans and the ticked shopping
+  // items belong to the household (document objects/kitchen); each person's favourites are their own
+  // (data/users/<id>/kitchen-saved). Nothing is kept in the browser.
   const RCP = {cat: 'b6b3ea19-f12e-4b80-8233-089c9e5219f0', time: 'a87b7ed2-7d8f-41f5-87ef-1ab654b0dfec', level: '6398d011-559f-4b26-b7c5-4371604669ab',
     kids: '295c7343-903e-4db4-8340-b9e0e5feba70', serv: '1754bc40-6e43-420c-92f6-1ea5527dd7c5', ing: '74e82330-b10e-4799-809c-9191d7ec993a', steps: '40903f7b-59b3-4358-bdb0-f5980d980b86'};
   const RCP_VL = {
@@ -41,15 +42,54 @@
       .sort((a, b) => a.name.localeCompare(b.name));
   }
   let KT = {saved: {}, weeks: {}, ticks: {}};
-  try{
-    const o = JSON.parse(localStorage.getItem(KT_KEY) || 'null');
-    if(o && typeof o === 'object'){
-      if(o.saved && typeof o.saved === 'object') KT.saved = o.saved;
-      if(o.weeks && typeof o.weeks === 'object') KT.weeks = o.weeks;
-      if(o.ticks && typeof o.ticks === 'object') KT.ticks = o.ticks;
-    }
-  }catch(e){}
-  const ktSave = () => { try{ localStorage.setItem(KT_KEY, JSON.stringify(KT)); }catch(e){} };
+  // Older versions kept all of it in this browser (key hearthbook-kitchen-v1). That copy is added to the database
+  // (only what the database does not have yet; nothing there is replaced) and removed from the browser once saved.
+  let ktOld = null;
+  try{ const o = JSON.parse(localStorage.getItem(KT_KEY) || 'null'); if(o && typeof o === 'object') ktOld = o; }catch(e){}
+  const ktObj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  const ktFill = (into, from) => { let ch = false; Object.keys(ktObj(from)).forEach(k => { const a = into[k], b = from[k]; if(a === undefined){ into[k] = JSON.parse(JSON.stringify(b)); ch = true; } else if(a && b && typeof a === 'object' && typeof b === 'object' && ktFill(a, b)) ch = true; }); return ch; };
+  const ktDoc = sn => { try{ if(!sn) return null; if(typeof sn.exists === 'function' ? !sn.exists() : sn.exists === false) return null; const d = typeof sn.data === 'function' ? sn.data() : sn.data; return d && typeof d === 'object' ? d : null; }catch(e){ return null; } };
+  const KTDB = {plan: null, mine: null, gotPlan: false, gotMine: false, planDirty: false, mineDirty: false, oldPlan: false, oldMine: false};
+  const ktPushPlan = () => { if(!KTDB.plan || !KTDB.gotPlan){ KTDB.planDirty = true; return; } KTDB.planDirty = false;
+    return KTDB.plan.set({weeks: KT.weeks, ticks: KT.ticks, t: Date.now()}).then(() => true, () => { KTDB.planDirty = true; ktMsg('Could not save the week plan. Check the connection.'); return false; }); };
+  const ktPushMine = () => { if(!KTDB.mine || !KTDB.gotMine){ KTDB.mineDirty = true; return; } KTDB.mineDirty = false;
+    return KTDB.mine.set({v: JSON.stringify(KT.saved), t: Date.now()}).then(() => true, () => { KTDB.mineDirty = true; return false; }); };
+  // the heart: a recipe is a favourite (this person's own) when its heart is filled; pressing it toggles
+  const KT_HEART = '<svg class="kt-hico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.6 3.9 4.5 7.2 4.5c2 0 3.5 1.1 4.8 2.8 1.3-1.7 2.8-2.8 4.8-2.8 3.3 0 5.6 3.1 4.4 6.6-1.7 4.8-9.2 9.4-9.2 9.4z"/></svg>';
+  const ktHeart = r => { const on = !!KT.saved[r.id], why = (on ? 'Remove ' : 'Add ') + r.name + (on ? ' from favorites' : ' to favorites'); return `<button class="kt-heart" type="button" data-kt-heart="${esc(r.id)}" aria-pressed="${on}" title="${esc(why)}" aria-label="${esc(why)}">${KT_HEART}</button>`; };
+  const ktMsg = t => { KV.shopMsg = t; try{ ktPaint(); }catch(e){} };
+  // once both parts of the old browser copy are in the database, it is removed from the browser
+  const ktDropOld = () => { if(ktOld && KTDB.oldPlan && KTDB.oldMine){ try{ localStorage.removeItem(KT_KEY); }catch(e){} ktOld = null; } };
+  const ktSave = () => { ktPushPlan(); ktPushMine(); };
+  DB_HOOKS.push(async (db, user) => {
+    // the household's week plans and ticks, live
+    KTDB.plan = db.doc('objects/kitchen');
+    KTDB.plan.onSnapshot(sn => {
+      const d = ktDoc(sn) || {}, first = !KTDB.gotPlan, before = {weeks: KT.weeks, ticks: KT.ticks};
+      KT.weeks = JSON.parse(JSON.stringify(ktObj(d.weeks))); KT.ticks = JSON.parse(JSON.stringify(ktObj(d.ticks))); KTDB.gotPlan = true;   // own copies
+      if(first){
+        if(KTDB.planDirty){ ktFill(KT.weeks, before.weeks); ktFill(KT.ticks, before.ticks); }   // changed before it loaded
+        const add = ktOld && (ktFill(KT.weeks, ktOld.weeks) | ktFill(KT.ticks, ktOld.ticks));
+        if(add || KTDB.planDirty){ const p = ktPushPlan(); if(p) p.then(ok => { if(ok){ KTDB.oldPlan = true; ktDropOld(); } }); }
+        else { KTDB.oldPlan = true; ktDropOld(); }
+      }
+      try{ ktPaint(); }catch(e){}
+    });
+    // this person's favourites
+    let id = null; try{ id = user ? await user.id() : null; }catch(e){}
+    if(!id){ KTDB.gotMine = true; return; }
+    KTDB.mine = db.collection('data/users/' + id).doc('kitchen-saved');
+    try{
+      const d = ktDoc(await KTDB.mine.get()); let saved = {};
+      try{ saved = ktObj(d && typeof d.v === 'string' ? JSON.parse(d.v) : null); }catch(e){}
+      Object.keys(KT.saved).forEach(k => { if(saved[k] === undefined) saved[k] = KT.saved[k]; });   // ticked before it loaded
+      KT.saved = saved; KTDB.gotMine = true;
+      const add = ktOld && ktFill(KT.saved, ktOld.saved);
+      if(add || KTDB.mineDirty){ const ok = await ktPushMine(); if(ok){ KTDB.oldMine = true; ktDropOld(); } }
+      else { KTDB.oldMine = true; ktDropOld(); }
+    }catch(e){}
+    try{ ktPaint(); }catch(e){}
+  });
   // count the recipes only now that the saved ones are loaded
   try{ if(syncClassSkill()) saveP(); }catch(e){}
   const KV = {tab: 'recipes', cat: 'All', q: '', max: 999, fav: false, sel: null, serv: 4, checked: {}, wkStart: null, undo: null, msg: '', formOpen: false, finding: false, findMsg: '', draft: null};
@@ -81,13 +121,13 @@
     const fast = v.slice().sort((a, b) => a.time - b.time)[0];
     const saved = Object.keys(KT.saved).filter(k => KT.saved[k] && R.some(r => r.id === k)).length;
     const r = R.find(x => x.id === KV.sel) || null;
-    const stats = `<div class="kt-stats"><div><span>Showing</span><b>${v.length} of ${R.length}</b></div><div><span>Average time</span><b>${v.length ? avg : '–'} min</b></div><div><span>Quickest</span><b>${fast ? fast.time + ' min' : '–'}</b>${fast ? `<small>${esc(fast.name)}</small>` : ''}</div><div><span>Saved</span><b>${saved}</b></div></div>`;
-    const controls = `<div class="kt-controls"><input class="txt" type="search" id="ktQ" placeholder="Search recipes or ingredients" aria-label="Search recipes or ingredients" value="${esc(KV.q)}"><select class="txt" id="ktT" aria-label="Maximum time"><option value="999"${KV.max === 999 ? ' selected' : ''}>Any time</option><option value="30"${KV.max === 30 ? ' selected' : ''}>Up to 30 min</option><option value="45"${KV.max === 45 ? ' selected' : ''}>Up to 45 min</option></select>${['All', ...ktCats()].map(c => `<button class="chip kt-chip" type="button" data-kt-cat="${c}" aria-pressed="${KV.cat === c}">${c}</button>`).join('')}<button class="chip kt-chip" type="button" id="ktFav" aria-pressed="${KV.fav}">Saved only</button></div>`;
-    const list = v.length ? v.map(x => `<button class="kt-card" type="button" data-kt-id="${esc(x.id)}" aria-pressed="${KV.sel === x.id}"><span class="kt-cardcat"><span>${esc(x.cat)}</span>${KT.saved[x.id] ? '<span>Saved</span>' : ''}</span><b>${esc(x.name)}</b><span class="kt-bar"><i style="width:${Math.min(100, Math.round(x.time / 60 * 100))}%"></i></span><span class="muted small">${x.time} min · ${esc(x.level)}${x.kids ? ' · Kid friendly' : ''}</span></button>`).join('') : '<p class="muted">No recipes match these filters.</p>';
+    const stats = `<div class="kt-stats"><div><span>Showing</span><b>${v.length} of ${R.length}</b></div><div><span>Average time</span><b>${v.length ? avg : '–'} min</b></div><div><span>Quickest</span><b>${fast ? fast.time + ' min' : '–'}</b>${fast ? `<small>${esc(fast.name)}</small>` : ''}</div><div><span>Favorites</span><b>${saved}</b></div></div>`;
+    const controls = `<div class="kt-controls"><input class="txt" type="search" id="ktQ" placeholder="Search recipes or ingredients" aria-label="Search recipes or ingredients" value="${esc(KV.q)}"><select class="txt" id="ktT" aria-label="Maximum time"><option value="999"${KV.max === 999 ? ' selected' : ''}>Any time</option><option value="30"${KV.max === 30 ? ' selected' : ''}>Up to 30 min</option><option value="45"${KV.max === 45 ? ' selected' : ''}>Up to 45 min</option></select>${['All', ...ktCats()].map(c => `<button class="chip kt-chip" type="button" data-kt-cat="${c}" aria-pressed="${KV.cat === c}">${c}</button>`).join('')}<button class="chip kt-chip" type="button" id="ktFav" aria-pressed="${KV.fav}">${KT_HEART}Favorites</button></div>`;
+    const list = v.length ? v.map(x => `<div class="kt-cardwrap">${ktHeart(x)}<button class="kt-card" type="button" data-kt-id="${esc(x.id)}" aria-pressed="${KV.sel === x.id}"><span class="kt-cardcat"><span>${esc(x.cat)}</span></span><b>${esc(x.name)}</b><span class="kt-bar"><i style="width:${Math.min(100, Math.round(x.time / 60 * 100))}%"></i></span><span class="muted small">${x.time} min · ${esc(x.level)}${x.kids ? ' · Kid friendly' : ''}</span></button></div>`).join('') : '<p class="muted">No recipes match these filters.</p>';
     let detail = '<p class="muted">Choose a recipe to see the details.</p>';
     if(r){
       const f = KV.serv / (r.base || 4), ck = KV.checked[r.id] || {};
-      detail = `<div class="kt-dtop"><div><span class="muted small">${esc(r.cat)}</span><h4 class="kt-title">${esc(r.name)}</h4><span class="muted small">${r.time} min · ${esc(r.level)}</span></div><span><button class="nb" type="button" data-kt-edit="${esc(r.id)}">Edit</button> <button class="nb" type="button" id="ktSave" aria-pressed="${!!KT.saved[r.id]}">${KT.saved[r.id] ? 'Saved' : 'Save'}</button></span></div>
+      detail = `<div class="kt-dtop"><div><span class="muted small">${esc(r.cat)}</span><h4 class="kt-title">${esc(r.name)}</h4><span class="muted small">${r.time} min · ${esc(r.level)}</span></div><span><button class="nb" type="button" data-kt-edit="${esc(r.id)}">Edit</button> ${ktHeart(r)}</span></div>
         <div class="kt-serv"><span>Servings</span><button class="nb" type="button" id="ktMinus" aria-label="Fewer servings">&minus;</button><output>${KV.serv}</output><button class="nb" type="button" id="ktPlus" aria-label="More servings">+</button><span class="muted small">Tick items as you gather them</span></div>
         <h5 class="kt-h">Ingredients</h5><ul class="kt-ing">${r.ing.map((i, n) => `<li><label><input type="checkbox" data-kt-n="${n}"${ck[n] ? ' checked' : ''}><span>${i[0] == null ? '' : `<b>${ktAmt(i[0], i[1], f)}</b> `}${esc(i[2])}</span></label></li>`).join('')}</ul>
         <h5 class="kt-h">Method</h5><ol class="kt-steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>`;
@@ -176,12 +216,13 @@
       const t = e.target.closest('button'); if(!t) return;
       if(t.dataset.ktTab){ if(KV.tab === 'manage') ktReadDraft(); KV.tab = t.dataset.ktTab; KV.msg = ''; ktPaint(); return; }
       if(t.dataset.ktCat){ KV.cat = t.dataset.ktCat; ktPaint(); return; }
+      if(t.dataset.ktHeart){ const id = t.dataset.ktHeart; if(KT.saved[id]) delete KT.saved[id]; else KT.saved[id] = true; ktPushMine(); ktPaint(); return; }
       if(t.dataset.ktId){ KV.sel = t.dataset.ktId; KV.serv = 4; ktPaint(); return; }
       switch(t.id){
         case 'ktFav': KV.fav = !KV.fav; ktPaint(); return;
         case 'ktPlus': KV.serv = Math.min(12, KV.serv + 2); ktPaint(); return;
         case 'ktMinus': KV.serv = Math.max(2, KV.serv - 2); ktPaint(); return;
-        case 'ktSave': KT.saved[KV.sel] = !KT.saved[KV.sel]; ktSave(); ktPaint(); return;
+
         case 'ktAdd': ktReadDraft(); KV.formOpen = !KV.formOpen; ktPaint(); return;
         case 'kfCancel': KV.formOpen = false; KV.draft = null; ktPaint(); return;
         case 'kfAdd': {
