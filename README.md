@@ -9,4 +9,25 @@ A shared household database and dashboard (object types, classes and properties,
 3. Open `index.html` from that address. The first person to create an account becomes admin. Everyone after that waits until an admin gives them a role in Settings, Access.
 4. To bring data over from the claude.ai version: there, Settings, Backup, **Export**. Here, Settings, Backup, **Import an export file**.
 
-Google Calendar, Google Drive and the Claude features only work in the claude.ai version for now.
+Google Drive and the Claude features only work in the claude.ai version for now.
+
+## Google Calendar
+
+The household shares one Google Calendar. An admin connects it once; after that every signed-in device (the tablet too) shows it, and admins and editors can add events to it. The Google keys stay on the server (Supabase), never in a browser.
+
+One-time setup:
+
+1. **Supabase, SQL Editor**: run `supabase/calendar.sql`.
+2. **Google Cloud Console** (console.cloud.google.com), with the Google account that owns the family calendar:
+   - Create a project (any name, for example "Hearthlog").
+   - APIs & Services, Library: enable **Google Calendar API**.
+   - OAuth consent screen: User type **External**, app name "Hearthlog", your email. Under Test users, add the Google account you will connect. (In "Testing" mode Google asks to connect again every 7 days; press **Publish app** to avoid that. Google may show an "unverified app" warning for a family app: choose Advanced, continue.)
+   - Credentials, Create credentials, **OAuth client ID**, type **Web application**. Under Authorized redirect URIs add
+     `https://mbezgmuqkexiexjftenv.supabase.co/functions/v1/gcal`
+     Copy the **Client ID** and **Client secret**.
+3. **Supabase, Edge Functions**:
+   - Secrets: add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` with the two values. (Never put them in this repo.)
+   - Deploy a new function named **gcal** with the code from `supabase/functions/gcal/index.ts` (the dashboard editor works; or `supabase functions deploy gcal --no-verify-jwt`).
+   - In the function's settings, switch **Verify JWT** (Enforce JWT verification) **off**. Google's return to the function carries no Hearthlog sign-in; the function checks the sign-in itself.
+4. In Hearthlog, as an admin: Calendar, **Connect Google Calendar**, choose the family Google account, Allow. You come back to Hearthlog and the events appear. **Disconnect** is next to the status line.
+

@@ -2,6 +2,7 @@
 // The app was written for the claude.ai artifact runtime (window.claude.use('db'), use('user') ...).
 // Outside claude.ai this file provides the same calls, backed by Supabase: sign-in, roles (table members)
 // and the app's documents (table docs, one row per path, with live updates).
+// Google Calendar goes through the Supabase edge function "gcal" (supabase/functions/gcal).
 // Inside claude.ai it does nothing.
 (function(){
   if(window.claude && window.claude.use) return;
@@ -197,13 +198,71 @@
     }
   };
 
-  // Google Calendar, Google Drive and Claude (mcp, sample) are claude.ai services: not available here yet.
+  // ---------- Google Calendar (edge function "gcal", one household connection) ----------
+  // callTool('Google Calendar', 'list_events' | 'create_event', input) takes the same input as the claude.ai
+  // connector, so the calendar code in index.html works unchanged. Errors carry .code and a .hint to show.
+  const HINTS = {
+    server_not_connected: 'Google Calendar is not connected yet. An admin can connect it on the Calendar page.',
+    needs_reauth: 'Google Calendar needs to be connected again. An admin can do it on the Calendar page.',
+    not_allowed: 'Only admins and editors can add events to Google Calendar.',
+    not_configured: 'Google Calendar is not set up on the server yet. See README, Google Calendar.',
+    upstream_error: 'Google Calendar did not answer. Try again in a moment.',
+    network: 'Could not reach Google Calendar. Check the connection and try again.'
+  };
+  async function gcalCall(body){
+    const {sb} = await start();
+    const {data: {session}} = await sb.auth.getSession();
+    let r, out;
+    try{
+      r = await fetch(SUPABASE_URL + '/functions/v1/gcal', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + (session ? session.access_token : '')}, body: JSON.stringify(body)});
+      out = await r.json().catch(() => ({}));
+    }catch(e){ r = null; }
+    if(!r || r.status === 404){ const e = new Error('Google Calendar is not set up on the server yet.'); e.code = r ? 'not_configured' : 'network'; e.hint = HINTS[e.code]; throw e; }
+    if(!r.ok || out.error){
+      const er = out.error || {}, e = new Error(er.message || 'Google Calendar refused that.');
+      e.code = er.code || 'upstream_error'; e.hint = HINTS[e.code] || er.message || HINTS.upstream_error; throw e;
+    }
+    return out;
+  }
+  // "2026-12-01T00:00:00" (local time, as the app sends it) -> exact moment for Google
+  const moment = s => { const d = new Date(String(s || '')); return isNaN(d) ? '' : d.toISOString(); };
+  const tz = () => { try{ return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Helsinki'; }catch(e){ return 'Europe/Helsinki'; } };
+  const gcal = {
+    status: () => gcalCall({action: 'status'}),
+    async connect(){
+      const back = location.origin + location.pathname;
+      const {url} = await gcalCall({action: 'connect', returnTo: back});
+      location.href = url;
+    },
+    disconnect: () => gcalCall({action: 'disconnect'}),
+    async callTool(server, tool, input){
+      if(server !== 'Google Calendar'){ const e = new Error(server + ' is not available here.'); e.code = 'server_not_connected'; throw e; }
+      input = input || {};
+      if(tool === 'list_events'){
+        const out = await gcalCall({action: 'list', timeMin: moment(input.startTime), timeMax: moment(input.endTime), orderBy: input.orderBy, maxResults: input.pageSize,
+          eventTypes: (input.eventType || []).map(t => String(t).toLowerCase())});
+        return {payload: {items: (out.items || []).map(e => ({...e, eventType: String(e.eventType || 'default').toUpperCase()}))}};
+      }
+      if(tool === 'create_event'){
+        const day = s => String(s || '').slice(0, 10);
+        const ev = {summary: input.summary, description: input.description || ''};
+        if(input.allDay){ ev.start = {date: day(input.startTime)}; ev.end = {date: day(input.endTime)}; }
+        else{ ev.start = {dateTime: input.startTime, timeZone: tz()}; ev.end = {dateTime: input.endTime, timeZone: tz()}; }
+        if(Array.isArray(input.recurrenceData)) ev.recurrence = input.recurrenceData;
+        return {payload: (await gcalCall({action: 'create', event: ev})).event};
+      }
+      const e = new Error('Not available here.'); e.code = 'not_in_manifest'; throw e;
+    }
+  };
+
+  // Google Drive and Claude (mcp, sample) are claude.ai services: not available here yet.
   window.HEARTHLOG_HOST = 'supabase';
   window.claude = {
     use: async name => {
       if(name === 'db'){ await start(); return db; }
       if(name === 'user'){ await start(); return userApi; }
       if(name === 'downloads') return downloads;
+      if(name === 'gcal'){ await start(); return gcal; }
       return null;
     }
   };

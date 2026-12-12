@@ -1090,6 +1090,7 @@ dialog .txt{min-width:0;width:100%}
       <div class="gcal-bar">
         <button class="nb primary" type="button" id="gcalConnect">Connect Google Calendar</button>
         <span class="muted small" id="gcalStatus" aria-live="polite"></span>
+        <button class="nb" type="button" id="gcalDisconnect" hidden>Disconnect</button>
       </div>
       <div id="calBody"></div>
 
@@ -1577,6 +1578,14 @@ dialog .txt{min-width:0;width:100%}
     <label class="field"><span class="row-label">Date</span><input class="txt" id="evDate" type="date" required></label>
     <label class="field" id="evTimeWrap"><span class="row-label">Time (optional)</span><input class="txt" id="evTime" type="time"></label>
     <div class="dlg-foot"><button class="nb" type="button" id="evCancel">Cancel</button><button class="nb primary" type="submit">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="gcDisDlg" aria-labelledby="gcDisTitle">
+  <form method="dialog" autocomplete="off">
+    <h3 id="gcDisTitle" class="pane-title" style="margin:0">Disconnect Google Calendar?</h3>
+    <p class="dlg-hint" id="gcDisWhat" style="margin:0"></p>
+    <div class="dlg-foot"><button class="nb" type="button" id="gcDisCancel">Cancel</button><button class="db-rm" type="button" id="gcDisOk" style="font-size:.9em;padding:6px 16px">Disconnect</button></div>
   </form>
 </dialog>
 
@@ -3791,8 +3800,10 @@ dialog .txt{min-width:0;width:100%}
   }
 
   // ---------- Google Calendar connection ----------
-  const GC = {mcp: null, on: false, state: 'idle', msg: '', events: [], range: '', pending: '', up: [], bd: [], sideOk: false, bdOk: false};
-  try{ GC.on = localStorage.getItem('hearthbook-gcal-on') === '1'; }catch(e){}
+  const GC = {mcp: null, on: false, state: 'idle', msg: '', events: [], range: '', pending: '', up: [], bd: [], sideOk: false, bdOk: false, email: '', canManage: false};
+  // Supabase version: one Google Calendar for the whole household, connected by an admin (see supabase-adapter.js)
+  const GC_SB = window.HEARTHLOG_HOST === 'supabase';
+  if(!GC_SB){ try{ GC.on = localStorage.getItem('hearthbook-gcal-on') === '1'; }catch(e){} }
   const GC_SEEDS = new Set(['Family dinner|2026-12-11', 'Dentist|2026-12-14', 'Parent evening|2026-12-17', 'Sister|2000-12-14', 'Dad|2000-12-21', 'Best friend|2000-01-02']);
   const pad2 = n => String(n).padStart(2, '0');
   const isoDay = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
@@ -3800,7 +3811,7 @@ dialog .txt{min-width:0;width:100%}
 
   async function getMcp(){
     if(GC.mcp !== null) return GC.mcp;
-    try{ GC.mcp = (window.claude && await window.claude.use('mcp')) || false; }catch(e){ GC.mcp = false; }
+    try{ GC.mcp = (window.claude && await window.claude.use(GC_SB ? 'gcal' : 'mcp')) || false; }catch(e){ GC.mcp = false; }
     return GC.mcp;
   }
   async function gcalList(input){
@@ -3859,18 +3870,19 @@ dialog .txt{min-width:0;width:100%}
     const text = {
       idle: 'Not connected',
       loading: 'Loading from Google Calendar...',
-      ok: 'Synced with Google Calendar',
+      ok: 'Synced with Google Calendar' + (GC.email ? ' (' + GC.email + ')' : ''),
       error: GC.msg || 'Could not reach Google Calendar. Check the connection and try again.',
       na: 'Google Calendar is not available in this view.'
     };
     el.textContent = GC.on || GC.state !== 'idle' ? text[GC.state] : text.idle;
     btn.textContent = 'Connect Google Calendar'; btn.hidden = !!GC.on;
+    { const d = document.getElementById('gcalDisconnect'); if(d) d.hidden = !(GC_SB && GC.on && GC.canManage); }
     { const r = document.getElementById('gcalRefresh'); if(r){ r.hidden = !GC.on; r.classList.toggle('spin', GC.state === 'loading'); r.onclick = () => btn.click(); } }
   }
   function gcFail(err){
     if(err && err.message === 'unavailable'){ GC.state = 'na'; return; }
     GC.state = 'error';
-    GC.msg = '';
+    GC.msg = (err && err.hint) || '';
   }
   async function gcLoad(){
     if(!GC.on) return;
@@ -3961,6 +3973,22 @@ dialog .txt{min-width:0;width:100%}
     renderSide();
   }
   async function gcConnect(){
+    if(GC_SB){
+      // the household connection: an admin connects it once with Google; everyone else just uses it
+      const g = await getMcp();
+      let st = null;
+      try{ st = g && await g.status(); }catch(e){ gcFail(e); gcStatus(); return; }
+      if(!st){ GC.state = 'na'; gcStatus(); return; }
+      GC.canManage = !!st.canManage; GC.email = st.email || '';
+      if(!st.connected){
+        if(st.canManage){
+          GC.state = 'loading'; gcStatus(); document.getElementById('gcalStatus').textContent = 'Opening Google…';
+          try{ await g.connect(); }catch(e){ gcFail(e); gcStatus(); }
+          return;
+        }
+        GC.state = 'error'; GC.msg = 'Google Calendar is not connected yet. Ask an admin to connect it here.'; gcStatus(); return;
+      }
+    }
     GC.on = true;
     try{ localStorage.setItem('hearthbook-gcal-on', '1'); }catch(e){}
     GC.range = '';
@@ -3969,6 +3997,32 @@ dialog .txt{min-width:0;width:100%}
   }
   document.getElementById('gcalConnect').addEventListener('click', gcConnect);
   gcStatus();
+  if(GC_SB){
+    // back from Google after "Connect", or a normal start: use the household connection if there is one
+    const back = new URLSearchParams(location.search).get('gcal');
+    if(back){ try{ const u = new URL(location.href); u.searchParams.delete('gcal'); history.replaceState(null, '', u.toString()); }catch(e){} }
+    (async () => {
+      const g = await getMcp(); if(!g) return;
+      let st; try{ st = await g.status(); }catch(e){ return; }
+      GC.canManage = !!st.canManage; GC.email = st.email || '';
+      if(st.connected){ GC.on = true; GC.range = ''; await Promise.all([gcLoad(), gcLoadSide()]); CW.ok = false; try{ loadWeekGcal(); }catch(e){} }
+      else if(back && back !== 'connected'){ GC.state = 'error'; GC.msg = back === 'cancelled' ? 'Google Calendar was not connected: the Google page was closed or not allowed.' : 'Google Calendar could not be connected. Try again.'; }
+      gcStatus();
+    })();
+    const dd = document.getElementById('gcDisDlg');
+    document.getElementById('gcalDisconnect').addEventListener('click', () => {
+      document.getElementById('gcDisWhat').textContent = 'Hearthlog stops reading ' + (GC.email || 'the household Google Calendar') + ' on every device. Nothing is deleted in Google Calendar. An admin can connect it again later.';
+      dd.showModal();
+    });
+    document.getElementById('gcDisCancel').addEventListener('click', () => dd.close());
+    document.getElementById('gcDisOk').addEventListener('click', async () => {
+      dd.close();
+      try{ const g = await getMcp(); await g.disconnect(); }catch(e){ gcFail(e); gcStatus(); return; }
+      GC.on = false; GC.state = 'idle'; GC.email = ''; GC.events = []; GC.up = []; GC.bd = []; GC.range = ''; GC.sideOk = GC.bdOk = false;
+      CW.gcal = []; CW.ok = false;
+      gcStatus(); paintGcal(); renderSide(); try{ renderCharWeek(); }catch(e){}
+    });
+  }
 
   // ---------- calendar ----------
   const DOW = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -5780,7 +5834,7 @@ dialog .txt{min-width:0;width:100%}
     }catch(e){
       CW.ok = false;
       const c = e && e.code;
-      CW.err = e && e.message === 'unavailable' ? '' : c === 'server_not_connected' || c === 'selection_required' ? 'Google Calendar is not connected. Add it in claude.ai Settings, Connectors.' : c === 'needs_reauth' ? 'Reconnect Google Calendar in claude.ai Settings, Connectors.' : c === 'approval_required' || c === 'consent_required' || c === 'not_in_manifest' ? 'Allow Hearthlog to read Google Calendar, then press Refresh in Calendar.' : 'Could not load Google Calendar.';
+      CW.err = e && e.message === 'unavailable' ? '' : e && e.hint ? e.hint : c === 'server_not_connected' || c === 'selection_required' ? 'Google Calendar is not connected. Add it in claude.ai Settings, Connectors.' : c === 'needs_reauth' ? 'Reconnect Google Calendar in claude.ai Settings, Connectors.' : c === 'approval_required' || c === 'consent_required' || c === 'not_in_manifest' ? 'Allow Hearthlog to read Google Calendar, then press Refresh in Calendar.' : 'Could not load Google Calendar.';
     }
     CW.busy = false; renderCharWeek();
   }
@@ -6474,7 +6528,7 @@ dialog .txt{min-width:0;width:100%}
       if(GC.on){ GC.range = ''; try{ gcLoad(); }catch(e){} }
     }catch(e){
       const c = e && e.code;
-      say(c === 'server_not_connected' || c === 'selection_required' ? 'Saved here only: Google Calendar is not connected.' : c === 'needs_reauth' ? 'Saved here only: reconnect Google Calendar in claude.ai Settings, Connectors.' : c === 'approval_required' || c === 'consent_required' || c === 'not_in_manifest' ? 'Saved here only: allow Hearthlog to add events to Google Calendar, then add it again.' : 'Saved here only: Google Calendar did not accept the event.');
+      say(e && e.hint ? 'Saved here only. ' + e.hint : c === 'server_not_connected' || c === 'selection_required' ? 'Saved here only: Google Calendar is not connected.' : c === 'needs_reauth' ? 'Saved here only: reconnect Google Calendar in claude.ai Settings, Connectors.' : c === 'approval_required' || c === 'consent_required' || c === 'not_in_manifest' ? 'Saved here only: allow Hearthlog to add events to Google Calendar, then add it again.' : 'Saved here only: Google Calendar did not accept the event.');
     }
   }
   document.querySelector('.cal-extras').addEventListener('click', e => {
