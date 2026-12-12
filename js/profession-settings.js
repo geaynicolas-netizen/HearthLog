@@ -264,7 +264,8 @@
       const ED = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
       sec.innerHTML = MODULE_INFO.slice().sort((a, b) => (b.system ? 1 : 0) - (a.system ? 1 : 0) || a.name.localeCompare(b.name)).map(m => {
         const d = modDef(m.key), nm = d.name || m.name;
-        return `<div class="row"><div><div class="row-label">${esc(nm)}</div><div class="row-hint">${esc(d.focus != null ? d.focus : (m.focus || ''))}</div></div><div class="row-end">${m.system ? '<span class="mod-sys">System module</span>' : ''}<span class="set-icon" aria-hidden="true">${profSvg({name: nm, icon: d.icon})}</span><button class="nb edit-btn" type="button" data-edit-mod="${esc(m.key)}" aria-label="Edit ${esc(nm)}" title="Edit">${ED}</button></div></div>`;
+        const lk = modLocked(m.key), why = lk ? `Make ${nm} available to households` : `Lock ${nm} for every household`;
+        return `<div class="row${lk ? ' mod-locked' : ''}"><div><div class="row-label">${esc(nm)}</div><div class="row-hint">${lk ? 'Locked: no household sees it' : esc(d.focus != null ? d.focus : (m.focus || ''))}</div></div><div class="row-end">${m.system ? '<span class="mod-sys">System module</span>' : `${lk ? '<span class="mod-sys mod-plan">Locked</span>' : ''}<button class="mod-switch" type="button" role="switch" aria-checked="${!lk}" data-mod-lock="${esc(m.key)}" title="${esc(why)}" aria-label="${esc(why)}"><i></i></button>`}<span class="set-icon" aria-hidden="true">${profSvg({name: nm, icon: d.icon})}</span><button class="nb edit-btn" type="button" data-edit-mod="${esc(m.key)}" aria-label="Edit ${esc(nm)}" title="Edit">${ED}</button></div></div>`;
       }).join('');
       return;
     }
@@ -281,31 +282,38 @@
       const why = hhAdmin ? (allowed ? `Lock ${nm} for the household` : `Turn ${nm} on for the household`)
         : !allowed ? `${nm} is locked: an admin of the household can turn it on` : on ? `Turn ${nm} off` : `Turn ${nm} on`;
       const hint = allowed ? esc((p && p.focus) || m.focus || '') : hhAdmin ? 'Locked for the household. Turn it on to offer it to everyone.' : 'Locked. An admin of the household can turn it on.';
-      return `<div class="row${allowed ? '' : ' mod-locked'}"><div><div class="row-label">${esc(nm)}</div><div class="row-hint">${hint}</div></div><div class="row-end">${allowed ? '' : '<span class="mod-sys mod-plan">Locked</span>'}${p ? `<span class="set-icon" aria-hidden="true">${profSvg(p)}</span>` : ''}${sw(m.key, on, !allowed && !hhAdmin, why)}${p && allowed && !modsShared() ? `<button class="nb edit-btn" type="button" data-edit-prof="${p.id}" aria-label="Edit ${esc(p.name)}" title="Edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>` : ''}</div></div>`;
+      return `<div class="row${allowed ? '' : ' mod-locked'}"><div><div class="row-label">${esc(nm)}</div><div class="row-hint">${hint}</div></div><div class="row-end">${allowed ? '' : '<span class="mod-sys mod-plan">Locked</span>'}${sw(m.key, on, !allowed && !hhAdmin, why)}${p ? `<span class="set-icon" aria-hidden="true">${profSvg(p)}</span>` : ''}${p && allowed && !modsShared() ? `<button class="nb edit-btn" type="button" data-edit-prof="${p.id}" aria-label="Edit ${esc(p.name)}" title="Edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>` : ''}</div></div>`;
     };
-    const mods = MODULE_INFO.slice().sort((a, b) => (b.system ? 1 : 0) - (a.system ? 1 : 0) || (moduleAllowed(b.key) ? 1 : 0) - (moduleAllowed(a.key) ? 1 : 0) || a.name.localeCompare(b.name));
+    const mods = MODULE_INFO.filter(m => !modLocked(m.key)).sort((a, b) => (b.system ? 1 : 0) - (a.system ? 1 : 0) || (moduleAllowed(b.key) ? 1 : 0) - (moduleAllowed(a.key) ? 1 : 0) || a.name.localeCompare(b.name));
     // professions without a module (plain pages) keep their rows
     const plain = P.filter(p => (!cur || p.id !== cur.id) && !moduleOf(p));
     const html = mods.map(modRow).join('') + plain.map(p => row(p, false)).join('');
     sec.innerHTML = html || '<p class="row-hint">No professions yet.</p>';
   }
   // the switch: on gives the module its profession (made the first time), off only hides it; nothing is deleted
+  // admin page, Modules: lock a module for every household (it disappears from the app) or make it available again
+  async function lockModule(key){
+    const m = moduleInfo(key); if(!m || m.system || !window.HEARTHLOG_STRUCTURE) return;
+    const lock = !modLocked(key), nm = modDef(key).name || m.name;
+    if(lock && !await askLock('Lock ' + nm + ' for every household?', nm + ' disappears from Hearthlog for every household, and nobody can turn it on. Nothing saved in it is deleted: it comes back when you make it available again.')) return;
+    MODLOCK = lock ? [...new Set(MODLOCK.concat([key]))] : MODLOCK.filter(k => k !== key);
+    modsPush(); paintProfSettings();
+  }
+  function askLock(title, text){
+    const dlg = document.getElementById('modLockDlg');
+    document.getElementById('modLockT').textContent = title; document.getElementById('modLockP').textContent = text;
+    return new Promise(res => {
+      const done = v => { dlg.close(); document.getElementById('modLockOk').onclick = document.getElementById('modLockNo').onclick = dlg.oncancel = null; res(v); };
+      document.getElementById('modLockOk').onclick = () => done(true); document.getElementById('modLockNo').onclick = () => done(false); dlg.oncancel = () => done(false);
+      dlg.showModal(); document.getElementById('modLockNo').focus();
+    });
+  }
   // household admins: on = offered to the whole household (and shown for them); off = locked for everyone, after asking
   let modBusy = false;
   async function setHouseholdModule(key){
     const m = moduleInfo(key); if(!m || m.system || modBusy) return;
     const on = !moduleAllowed(key), nm = modDef(key).name || m.name;
-    if(!on){
-      const dlg = document.getElementById('modLockDlg');
-      document.getElementById('modLockT').textContent = 'Lock ' + nm + '?';
-      document.getElementById('modLockP').textContent = nm + ' is hidden for everyone in the household until an admin turns it on again. Nothing saved in it is deleted.';
-      const ok = await new Promise(res => {
-        const done = v => { dlg.close(); document.getElementById('modLockOk').onclick = document.getElementById('modLockNo').onclick = dlg.oncancel = null; res(v); };
-        document.getElementById('modLockOk').onclick = () => done(true); document.getElementById('modLockNo').onclick = () => done(false); dlg.oncancel = () => done(false);
-        dlg.showModal(); document.getElementById('modLockNo').focus();
-      });
-      if(!ok) return;
-    }
+    if(!on && !await askLock('Lock ' + nm + '?', nm + ' is hidden for everyone in the household until an admin turns it on again. Nothing saved in it is deleted.')) return;
     modBusy = true;
     try{
       const u = await window.claude.use('user'); await u.setModule(key, on);
@@ -330,6 +338,8 @@
     saveP(); paintProfSettings(); try{ paintProfDetail(); }catch(e){} renderProf();
   }
   document.getElementById('cat-professions').addEventListener('click', e => {
+    const lb = e.target.closest('[data-mod-lock]');
+    if(lb){ lockModule(lb.dataset.modLock); return; }
     const em = e.target.closest('[data-edit-mod]');
     if(em){ openModDef(em.dataset.editMod); return; }
     const t = e.target.closest('[data-mod-toggle]');

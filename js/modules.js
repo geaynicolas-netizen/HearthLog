@@ -14,13 +14,15 @@
   // the modules this household may use (System modules always; window.HEARTHLOG_HOUSEHOLD is set at sign-in,
   // without it, before households existed or inside claude.ai, every module may be used)
   const moduleAllowed = key => {
-    const m = moduleInfo(key); if(!m) return false; if(m.system) return true;
+    const m = moduleInfo(key); if(!m) return false; if(m.system) return true; if(modLocked(key)) return false;
     const h = window.HEARTHLOG_HOUSEHOLD; return !h || !Array.isArray(h.modules) || h.modules.includes(key);
   };
   // How each module looks (name, focus, icon, page background): set by the system admin on the admin page, Modules,
   // the same for every household (document structure/modules, {mods: {key: {name, focus, icon, bg}}}). Before the
   // structure is shared, each person still sets their own in Settings, Professions.
   var MODDEF = {};
+  var MODLOCK = [];   // modules the system admin locked for every household (admin page, Modules)
+  const modLocked = key => MODLOCK.includes(key) && !(moduleInfo(key) || {}).system;
   const modsShared = () => window.HEARTHLOG_STRUCT_EDIT === false || !!window.HEARTHLOG_STRUCTURE;
   const modDef = key => MODDEF[key] || {};
   // puts the shared name, focus, icon and background on the person's module professions (only in memory)

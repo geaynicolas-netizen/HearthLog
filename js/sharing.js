@@ -246,7 +246,7 @@
   // ---------- modules: how each one looks, the same for every household (admin page, Modules) ----------
   function modsPush(){
     if(!modsShared() || !canStruct() || !SH.db || !SH.gotMods) return;
-    try{ SH.db.doc('structure/modules').set({mods: MODDEF, t: Date.now()}).catch(() => { SH.status = 'Could not save the modules.'; sharedPaintAccess(); }); }catch(e){}
+    try{ SH.db.doc('structure/modules').set({mods: MODDEF, locked: MODLOCK, t: Date.now()}).catch(() => { SH.status = 'Could not save the modules.'; sharedPaintAccess(); }); }catch(e){}
   }
   function modsListen(db){
     if(!modsShared()) return;
@@ -255,6 +255,7 @@
         let d = null; try{ if(sn && (typeof sn.exists === 'function' ? sn.exists() : sn.exists !== false)) d = typeof sn.data === 'function' ? sn.data() : sn.data; }catch(e){}
         SH.gotMods = true;
         MODDEF = d && d.mods && typeof d.mods === 'object' ? d.mods : {};
+        MODLOCK = d && Array.isArray(d.locked) ? d.locked : [];
         try{ renderProf(); paintProfSettings(); }catch(e){}
       });
     }catch(e){}
