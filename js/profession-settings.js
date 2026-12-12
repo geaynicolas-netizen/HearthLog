@@ -272,7 +272,8 @@
     pri.innerHTML = cur ? row(cur, true) : '<p class="row-hint">No professions yet.</p>';
     // Every module is listed, with a switch to show it on Fellowship and Professions. System modules are always on.
     // A module the household's plan does not include is locked (a system admin turns it on, on the admin page).
-    const sw = (key, on, locked, why) => `<button class="mod-switch" type="button" role="switch" aria-checked="${on}" data-mod-toggle="${esc(key)}"${locked ? ' disabled' : ''} title="${esc(why)}" aria-label="${esc(why)}"><i></i></button>`;
+    // the switch says what pressing it does: Activate when off, Deactivate when on
+    const sw = (key, on, locked, why) => `<button class="mod-switch has-txt" type="button" role="switch" aria-checked="${on}" data-mod-toggle="${esc(key)}"${locked ? ' disabled' : ''} title="${esc(why)}"><span class="sw-txt">${on ? 'Deactivate' : 'Activate'}</span><i aria-hidden="true"></i></button>`;
     // a household admin's switch turns the module on or locked for the whole household
     const hhAdmin = !!window.HEARTHLOG_HOUSEHOLD && typeof SH !== 'undefined' && SH.role === 'admin';
     const modRow = m => {
@@ -282,7 +283,7 @@
       const why = hhAdmin ? (allowed ? `Lock ${nm} for the household` : `Turn ${nm} on for the household`)
         : !allowed ? `${nm} is locked: an admin of the household can turn it on` : on ? `Turn ${nm} off` : `Turn ${nm} on`;
       const hint = allowed ? esc((p && p.focus) || m.focus || '') : hhAdmin ? 'Locked for the household. Turn it on to offer it to everyone.' : 'Locked. An admin of the household can turn it on.';
-      return `<div class="row${allowed ? '' : ' mod-locked'}"><div><div class="row-label">${esc(nm)}</div><div class="row-hint">${hint}</div></div><div class="row-end">${allowed ? '' : '<span class="mod-sys mod-plan">Locked</span>'}${sw(m.key, on, !allowed && !hhAdmin, why)}${p ? `<span class="set-icon" aria-hidden="true">${profSvg(p)}</span>` : ''}${p && allowed && !modsShared() ? `<button class="nb edit-btn" type="button" data-edit-prof="${p.id}" aria-label="Edit ${esc(p.name)}" title="Edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>` : ''}</div></div>`;
+      return `<div class="row${allowed ? '' : ' mod-locked'}"><div><div class="row-label">${esc(nm)}</div><div class="row-hint">${hint}</div></div><div class="row-end">${sw(m.key, on, !allowed && !hhAdmin, why)}${p ? `<span class="set-icon" aria-hidden="true">${profSvg(p)}</span>` : ''}${p && allowed && !modsShared() ? `<button class="nb edit-btn" type="button" data-edit-prof="${p.id}" aria-label="Edit ${esc(p.name)}" title="Edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>` : ''}</div></div>`;
     };
     const mods = MODULE_INFO.filter(m => !modLocked(m.key)).sort((a, b) => (b.system ? 1 : 0) - (a.system ? 1 : 0) || (moduleAllowed(b.key) ? 1 : 0) - (moduleAllowed(a.key) ? 1 : 0) || a.name.localeCompare(b.name));
     // professions without a module (plain pages) keep their rows

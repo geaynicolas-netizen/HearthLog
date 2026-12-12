@@ -440,6 +440,9 @@ input::placeholder,textarea::placeholder{color:#a7b2ac;opacity:1}
 .mod-switch[aria-checked="true"] i{background:#a8d5ba;border-color:#8cc3a2}
 .mod-switch[aria-checked="true"] i::after{transform:translateX(22px)}
 .mod-switch:disabled{cursor:not-allowed;opacity:.55}
+.mod-switch.has-txt{width:auto;min-height:40px;display:inline-flex;align-items:center;gap:8px;padding:0 4px 0 8px;font:inherit;color:var(--ink, #3a4a42)}
+.mod-switch.has-txt i{position:relative;left:auto;right:auto;top:auto;flex:none;width:44px}
+.sw-txt{font-size:.85rem;min-width:5.6em;text-align:right}
 .mod-switch:focus-visible{outline:2px solid #7aa8c4;outline-offset:2px;border-radius:12px}
 .mod-locked .row-label{opacity:.6}
 .mod-plan{background:#ece7e1;color:#6f675e}
