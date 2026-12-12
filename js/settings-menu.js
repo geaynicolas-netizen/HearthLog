@@ -43,6 +43,8 @@
     document.body.classList.add('struct-mode');
     document.querySelectorAll('.cat[data-cat]:not([data-cat="database"]):not([data-cat="assets"]):not([data-cat="professions"])').forEach(x => { x.hidden = true; });
     document.querySelectorAll('[data-add-prof]').forEach(x => { x.hidden = true; });   // modules come from their folders
+    // the Database's Modules tab is not part of the shared structure editor (modules have their own section on the admin page)
+    document.querySelectorAll('[data-db-tab="mod"], #dbSecMod, .cat-sub[data-sub-cat="database"] .cat-subitem[data-sub-key="mod"]').forEach(x => x.remove());
     document.querySelectorAll('#cat-professions .pane-title, #cat-professions .icon-group-title').forEach(x => { x.textContent = 'Modules'; });
     { const h = document.querySelector('#cat-professions .row-hint'); if(h) h.textContent = 'How each module looks in every household. Changes apply right away.'; }
     assetTabs(['icons', 'colours']);
